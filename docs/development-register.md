@@ -19,10 +19,10 @@ This repository register is the planning source until Batch 004 imports the rema
 
 ## Batch 003 — Backend and rules
 
-- B003-01 **Remaining:** Worker endpoints, validation, authorization and shared business logic.
-- B003-02 **Remaining:** atomic project-scoped sequential batch and ticket numbering, backlog, statuses and acceptance criteria.
-- B003-03 **Remaining:** batch locking/completion and concurrency tests.
-- **Dependency:** Batch 002 database and runtime bindings.
+- B003-01 **Implemented:** Worker endpoints, validation, authorization and shared business logic; authenticated production API verification is pending.
+- B003-02 **Implemented and tested:** atomic project-scoped numbering, backlog, statuses and acceptance criteria.
+- B003-03 **Implemented and tested:** batch locking/completion and concurrency; UI integration remains in Batch 006.
+- **Open:** verify the authenticated API through Cloudflare Access; the runtime binding is configured.
 
 ## Batch 004 — MCP
 

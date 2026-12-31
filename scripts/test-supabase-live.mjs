@@ -65,41 +65,27 @@ try {
   assert.ifError(created.error);
   projectId = created.data.id;
   assert.equal(created.data.owner_id, loginA.data.user.id);
-  const batch = await a
-    .from("batches")
-    .insert({ project_id: projectId, number: 1, name: "Test batch" })
-    .select("id")
-    .single();
+  const cmd = (client, action, data) =>
+    client.rpc("ticket_command", {
+      p_project_id: projectId,
+      p_action: action,
+      p_data: data,
+    });
+  const batch = await cmd(a, "batch.create", { name: "First" });
   assert.ifError(batch.error);
-  const ticket = await a
-    .from("tickets")
-    .insert({
-      project_id: projectId,
-      batch_id: batch.data.id,
-      number: 1,
-      title: "Test ticket",
-    })
-    .select("id")
-    .single();
+  const nextBatch = await cmd(a, "batch.create", { name: "Second" });
+  assert.ifError(nextBatch.error);
+  const ticket = await cmd(a, "ticket.create", {
+    title: "Test ticket",
+    batch_id: batch.data.id,
+  });
   assert.ifError(ticket.error);
-  assert.ifError(
-    (
-      await a.from("assignments").insert({
-        project_id: projectId,
-        ticket_id: ticket.data.id,
-        assignee: "test",
-      })
-    ).error,
-  );
-  assert.ifError(
-    (
-      await a.from("activity_records").insert({
-        project_id: projectId,
-        ticket_id: ticket.data.id,
-        action: "test",
-      })
-    ).error,
-  );
+  assert.equal(ticket.data.number, 1);
+  const assigned = await cmd(a, "assignment.create", {
+    ticket_id: ticket.data.id,
+    assignee: "test",
+  });
+  assert.ifError(assigned.error);
   for (const table of [
     "projects",
     "batches",
@@ -111,39 +97,71 @@ try {
     const own = await a.from(table).select("id").eq(col, projectId);
     const other = await b.from(table).select("id").eq(col, projectId);
     assert.ifError(own.error);
-    assert.equal(own.data.length, 1, `${table}: owner access`);
+    assert.ok(own.data.length > 0, `${table}: owner access`);
     assert.ifError(other.error);
     assert.equal(other.data.length, 0, `${table}: cross-user read`);
   }
-  const update = await b
-    .from("projects")
-    .update({ name: "unauthorized" })
-    .eq("id", projectId)
-    .select("id");
-  assert.ifError(update.error);
-  assert.equal(update.data.length, 0, "cross-user update");
-  const removal = await b
-    .from("tickets")
-    .delete()
-    .eq("id", ticket.data.id)
-    .select("id");
-  assert.ifError(removal.error);
-  assert.equal(removal.data.length, 0, "cross-user delete");
   assert.ok(
-    (
-      await b
-        .from("projects")
-        .insert({ name: "forged", owner_id: loginA.data.user.id })
-    ).error,
-    "forged owner rejected",
+    (await cmd(b, "ticket.create", { title: "unauthorized" })).error,
+    "cross-user command denied",
   );
   assert.ok(
     (
-      await b
+      await a
         .from("tickets")
-        .insert({ project_id: projectId, number: 2, title: "forged" })
+        .insert({ project_id: projectId, number: 999, title: "bypass" })
     ).error,
-    "foreign project rejected",
+    "direct insert denied",
+  );
+  assert.ok(
+    (
+      await a
+        .from("projects")
+        .update({ next_ticket_number: 1 })
+        .eq("id", projectId)
+    ).error,
+    "counter update denied",
+  );
+  assert.ok(
+    (await cmd(a, "batch.complete", { id: batch.data.id })).error,
+    "incomplete batch denied",
+  );
+  const later = await cmd(a, "ticket.create", {
+    title: "Later",
+    batch_id: nextBatch.data.id,
+  });
+  assert.ifError(later.error);
+  assert.ok(
+    (
+      await cmd(a, "ticket.update", {
+        id: later.data.id,
+        status: "in_progress",
+      })
+    ).error,
+    "later batch locked",
+  );
+  assert.ifError(
+    (await cmd(a, "ticket.update", { id: ticket.data.id, status: "closed" }))
+      .error,
+  );
+  assert.ifError((await cmd(a, "batch.complete", { id: batch.data.id })).error);
+  assert.ifError(
+    (
+      await cmd(a, "ticket.update", {
+        id: later.data.id,
+        status: "in_progress",
+      })
+    ).error,
+  );
+  const parallel = await Promise.all(
+    Array.from({ length: 12 }, (_, i) =>
+      cmd(a, "ticket.create", { title: `Concurrent ${i}` }),
+    ),
+  );
+  for (const result of parallel) assert.ifError(result.error);
+  assert.deepEqual(
+    parallel.map((result) => result.data.number).sort((x, y) => x - y),
+    Array.from({ length: 12 }, (_, i) => i + 3),
   );
   const anonymous = await anon
     .from("projects")
