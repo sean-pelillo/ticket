@@ -12,10 +12,10 @@ This repository register is the planning source until Batch 004 imports the rema
 
 ## Batch 002 — Database and authentication
 
-- B002-01 **Remaining:** validate Supabase project access and create migrations for projects, batches, tickets, assignments and activity.
-- B002-02 **Remaining:** implement authentication, sessions, ownership and RLS with minimal data collection.
-- B002-03 **Remaining:** integration tests for authorized access and cross-user isolation.
-- **Dependency:** working Supabase credentials and project access to apply migrations and create test users.
+- B002-01 **Done:** initial migration applied to the identified Supabase project; five owner-scoped tables created.
+- B002-02 **Partially implemented:** RLS, ownership and authentication/session helpers exist; the prototype and deployed Worker do not use them yet.
+- B002-03 **Partially verified:** local and live two-user isolation tests passed; application-level sign-up and session flows remain unverified.
+- **Remaining:** connect authentication and persistence to the application, then validate account and session flows. Prototype conversion is planned for Batch 005.
 
 ## Batch 003 — Backend and rules
 
@@ -49,11 +49,11 @@ This repository register is the planning source until Batch 004 imports the rema
 - B007-02 **Remaining:** repository connection, selection, disconnection and supported activity associations; test revocation.
 - **Dependency:** owner-controlled GitHub App configuration and credentials.
 
-## Batch 008 — Groq assistant
+## Batch 008 — Cloudflare AI assistant
 
 - B008-01 **Done:** simulated assistant interface exists in prototype.
-- B008-02 **Remaining:** server-side Groq integration with authorized context, usage safeguards, errors and graceful unavailability.
-- **Blocked:** Groq API key and runtime binding for live verification.
+- B008-02 **Remaining:** server-side Cloudflare AI integration with authorized context, usage safeguards, errors and graceful unavailability.
+- **Dependency:** Cloudflare AI account ID and API token are configured as GitHub secrets; runtime binding and live validation remain outstanding.
 
 ## Batch 009 — Onboarding, settings, email and guide
 
