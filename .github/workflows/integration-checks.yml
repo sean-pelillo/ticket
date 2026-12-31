@@ -1,0 +1,21 @@
+name: Read-only integration checks
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check configured credentials
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        run: node scripts/check-integrations.mjs --strict
+      - name: Check public hostname is protected
+        run: node scripts/check-access.mjs

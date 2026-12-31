@@ -22,3 +22,7 @@ Batches follow completion instead of a sprint calendar. A team can start its nex
 The MVP will connect GitHub repositories with coding agents such as Codex and Claude Code so developers and agents can coordinate work through the same tickets.
 
 The longer-term goal is to support work across the full software development lifecycle, including database changes in Supabase and deployments on Cloudflare. These integrations are outside the current prototype.
+
+## Development
+
+Install Node.js 22 or newer, then run `npm ci` and `npm run dev`. The current build preserves the prototype; it does not yet implement the planned integrations. Run `npm run check` for the local baseline. See the [Batch 001 audit](./docs/batch-001-audit.md) for deployment and credential checks, and the [development register](./docs/development-register.md) for the ten-batch execution plan and outstanding dependencies.

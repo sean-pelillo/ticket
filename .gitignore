@@ -1,0 +1,10 @@
+node_modules/
+public/
+dist/
+.wrangler/
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+coverage/
