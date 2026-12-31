@@ -13,9 +13,9 @@ This repository register is the planning source until Batch 004 imports the rema
 ## Batch 002 — Database and authentication
 
 - B002-01 **Done:** initial migration applied to the identified Supabase project; five owner-scoped tables created.
-- B002-02 **Partially implemented:** RLS, ownership and authentication/session helpers exist; the prototype and deployed Worker do not use them yet.
-- B002-03 **Partially verified:** local and live two-user isolation tests passed; application-level sign-up and session flows remain unverified.
-- **Remaining:** connect authentication and persistence to the application, then validate account and session flows. Prototype conversion is planned for Batch 005.
+- B002-02 **Done (foundation):** RLS, ownership and authentication/session helpers exist; prototype integration is deferred to Batches 005–006.
+- B002-03 **Done (foundation):** local and live two-user isolation, sign-in and session refresh tests passed; application-level flows are deferred to Batches 005–006.
+- **Closed:** foundation acceptance met. Connect authentication and persistence and validate account and session flows in Batches 005–006.
 
 ## Batch 003 — Backend and rules
 

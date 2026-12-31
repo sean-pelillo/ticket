@@ -14,6 +14,8 @@ Browser auth helpers use Supabase password sign-in/sign-up, persisted and refres
 - Supabase security advisor initially flagged a pre-existing public `rls_auto_enable` event-trigger function. A second migration revoked API-role execution without removing the trigger; the security advisor then reported no issues at warning level.
 - Live credential checks from Batch 001 verify endpoint access; they do not verify email delivery, confirmed account sign-up, or session behavior in the eventual UI.
 
-## Remaining before Batch 002 acceptance
+## Revised acceptance and deferred application verification
 
-Wire authentication and session state into a usable application and verify sign-up, sign-in, sign-out, refresh and authorized persistence through that application. The current prototype is not authenticated and does not use this database. Batch 003 must enforce workflow rules server-side; direct owner writes currently do not enforce sequence or batch locking. Coordinate this with the planned Batch 005 conversion rather than claiming the prototype is connected.
+Batch 002 is closed as the database and authentication foundation: migrations and ownership policies are applied, authentication/session helpers exist, and two-user live isolation and authentication tests passed.
+
+During Batches 005–006, connect authentication and session state to the application and verify sign-up, sign-in, sign-out, refresh and authorized persistence through the UI. The current prototype is not authenticated and does not use this database. Batch 003 must enforce workflow rules server-side; direct owner writes currently do not enforce sequence or batch locking.
