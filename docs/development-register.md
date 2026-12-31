@@ -7,8 +7,8 @@ This repository register is the planning source until Batch 004 imports the rema
 - B001-01 **Done:** audit checkout, prototype and Wrangler configuration; preserve root prototype.
 - B001-02 **Done:** establish directories, dependency lockfile, Node/TypeScript, lint, formatting, tests and CI.
 - B001-03 **Done:** create read-only credential and Access checks; run available local checks.
-- B001-04 **Blocked:** run credential checks using GitHub secrets; verify Cloudflare bindings, authenticated asset delivery, deployment pipeline and Access policy coverage with account access. An anonymous redirect alone does not prove the entire configuration is private.
-- B001-05 **Blocked:** publish the local Batch 001 commit; GitHub rejected a push attempted with the existing credential; the requested `sean-pelillo` account is not authenticated locally.
+- B001-04 **Blocked:** correct the Resend key (read-only request returned HTTP 401); verify Cloudflare bindings, authenticated asset delivery, deployment pipeline and Access policy coverage with account access. Supabase Auth credential check passed. An anonymous redirect alone does not prove the entire configuration is private.
+- B001-05 **Done:** publish the baseline using the authenticated `sean-pelillo` account; GitHub CI passed.
 
 ## Batch 002 — Database and authentication
 
