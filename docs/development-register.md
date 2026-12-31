@@ -7,7 +7,7 @@ This repository register is the planning source until Batch 004 imports the rema
 - B001-01 **Done:** audit checkout, prototype and Wrangler configuration; preserve root prototype.
 - B001-02 **Done:** establish directories, dependency lockfile, Node/TypeScript, lint, formatting, tests and CI.
 - B001-03 **Done:** create read-only credential and Access checks; run available local checks.
-- B001-04 **Partially verified:** Supabase Auth and Resend read-only checks pass; Wrangler is authenticated and deployment history is available. Owner screenshots show the prototype loaded, a Cloudflare account members policy for all traffic, and disabled previews; anonymous Access redirect also passed. The owner confirms Access sign-in and the build command update; verify the resulting build log and deployed asset list. Later application runtime bindings still need configuration.
+- B001-04 **Done:** read-only Supabase and Resend checks passed; Access policy, disabled previews, anonymous redirect, owner-confirmed sign-in and successful one-asset Cloudflare deployment were verified. Runtime bindings for later backend integrations remain future work.
 - B001-05 **Done:** publish the baseline using the authenticated `sean-pelillo` account; GitHub CI passed.
 
 ## Batch 002 — Database and authentication
