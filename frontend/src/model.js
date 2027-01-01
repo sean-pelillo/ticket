@@ -86,6 +86,8 @@ export function initialState() {
     verified: false,
     agentConfig: false,
     signup: false,
+    passwordRecovery: false,
+    authDismissed: false,
     step: "",
     error: "",
     /** @type {{text:string,done:boolean}[]} */ criteria: [],

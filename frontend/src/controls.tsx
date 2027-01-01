@@ -519,60 +519,305 @@ export function Guide() {
       return null;
   }
 }
-function Password({ id, label }: { id: string; label: string }) {
-  const [shown, toggle] = useState(false);
+function GoogleIcon() {
   return (
-    <div className="password-input-wrap">
+    <svg
+      className="auth-google-icon"
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      <path
+        fill="#4285F4"
+        d="M21.6 12.23c0-.71-.06-1.23-.2-1.77H12v3.21h5.52c-.11.8-.72 2-2.07 2.81l-.02.12 3 2.32.21.02c1.92-1.77 3.02-4.38 3.02-6.71z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 21.75c2.75 0 5.05-.9 6.74-2.45l-3.21-2.49c-.86.6-2.01 1.02-3.53 1.02-2.71 0-5.01-1.79-5.83-4.26l-.12.01-3.09 2.39-.04.11A10.49 10.49 0 0 0 12 21.75z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M6.17 13.57a6.44 6.44 0 0 1 0-4.13V9.31L2.96 6.86l-.1.05a10.5 10.5 0 0 0 0 9.18l.1.05 3.21-2.44z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 6.17c1.92 0 3.21.83 3.95 1.52l2.88-2.81C17.05 3.25 14.75 2.25 12 2.25a10.49 10.49 0 0 0-9.34 5.76l3.21 2.49C6.99 7.96 9.29 6.17 12 6.17z"
+      />
+    </svg>
+  );
+}
+
+function Password({
+  id,
+  label,
+  placeholder = label,
+}: {
+  id: string;
+  label: string;
+  placeholder?: string;
+}) {
+  const [shown, toggle] = useState(false);
+  const current = id === "authLoginPassword";
+  return (
+    <div className="password-input-wrap auth-password-wrap">
       <input
         id={id}
         name={id}
-        className="input-control"
+        className="input-control auth-input"
         type={shown ? "text" : "password"}
         aria-label={label}
-        placeholder={label}
+        placeholder={placeholder}
         minLength={8}
         required
-        autoComplete={
-          id === "authLoginPassword" ? "current-password" : "new-password"
-        }
+        autoComplete={current ? "current-password" : "new-password"}
       />
       <button
         type="button"
+        id={id + "Toggle"}
         className="password-toggle-btn"
         aria-label={shown ? "Hide password" : "Show password"}
         aria-pressed={shown}
         onClick={() => toggle(!shown)}
       >
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-        >
-          <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
-          <circle cx="12" cy="12" r="3" />
-          {shown && <path d="M2 2l20 20" />}
-        </svg>
+        {shown ? (
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+            <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+            <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+            <line x1="2" x2="22" y1="2" y2="22" />
+          </svg>
+        ) : (
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        )}
       </button>
     </div>
   );
 }
-export function Account() {
-  const { s, signIn, signUp, signOut, connected, patch, close, notify } =
-    useApp();
+
+export function Account({ gate = false }: { gate?: boolean }) {
+  const {
+    s,
+    signIn,
+    signUp,
+    signInWithGoogle,
+    requestPasswordReset,
+    updatePassword,
+    signOut,
+    connected,
+    patch,
+    close,
+    notify,
+  } = useApp();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState("");
-  if (connected)
-    return (
-      <>
-        <p>
-          {s.account.name} · {s.account.email}
-        </p>
+  const [forgot, setForgot] = useState(false);
+  const [resetSent, setResetSent] = useState("");
+  const signup = s.signup;
+  const recovery = s.passwordRecovery;
+
+  function dismiss() {
+    if (recovery) return;
+    setError("");
+    setForgot(false);
+    setResetSent("");
+    if (gate) {
+      patch({ authDismissed: true });
+      return;
+    }
+    close();
+  }
+
+  const eyebrow = recovery
+    ? "Password recovery"
+    : connected && !forgot
+      ? "Signed in"
+      : forgot
+        ? "Reset your password"
+        : pending
+          ? "One more step"
+          : signup
+            ? "Create your account"
+            : "Please enter your details";
+  const title = recovery
+    ? "Set a new password"
+    : connected && !forgot
+      ? "Your account"
+      : forgot
+        ? "Forgot password?"
+        : pending
+          ? "Check your email"
+          : signup
+            ? "Welcome"
+            : "Welcome back";
+  const showTabs = !connected && !recovery && !forgot;
+
+  const shell = (content: React.ReactNode, footer?: React.ReactNode) => (
+    <div
+      className={
+        "auth-card " + (signup && !forgot && !recovery ? "is-signup" : "")
+      }
+    >
+      {!recovery && (
         <button
-          className="btn btn-secondary"
+          type="button"
+          className="auth-close-btn"
+          aria-label="Close"
+          onClick={dismiss}
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      )}
+      <div className="auth-card-head">
+        <p className="auth-eyebrow">{eyebrow}</p>
+        <h2 className="auth-title" id="authModalTitle">
+          {title}
+        </h2>
+      </div>
+      {showTabs && (
+        <div className="auth-tabs" role="tablist" aria-label="Authentication">
+          <button
+            type="button"
+            role="tab"
+            id="authTabSignin"
+            aria-selected={!signup}
+            className={"auth-tab " + (!signup ? "active" : "")}
+            onClick={() => {
+              setError("");
+              patch({ signup: false });
+            }}
+          >
+            Sign in
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="authTabSignup"
+            aria-selected={signup}
+            className={"auth-tab " + (signup ? "active" : "")}
+            onClick={() => {
+              setError("");
+              patch({ signup: true });
+            }}
+          >
+            Create account
+          </button>
+        </div>
+      )}
+      {content}
+      {footer && <div className="auth-footer">{footer}</div>}
+    </div>
+  );
+
+  if (recovery) {
+    async function submitRecovery(e: React.FormEvent<HTMLFormElement>) {
+      e.preventDefault();
+      setError("");
+      const fields = Object.fromEntries(
+        new FormData(e.currentTarget),
+      ) as Record<string, string>;
+      const password = fields.authNewPassword;
+      if (password.length < 8)
+        return setError("Password must be at least 8 characters.");
+      if (password !== fields.authResetConfirmPassword)
+        return setError("Passwords must match.");
+      setBusy(true);
+      try {
+        await updatePassword(password);
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : "Could not update password.",
+        );
+      } finally {
+        setBusy(false);
+      }
+    }
+    return shell(
+      <div className="auth-body">
+        <form
+          className="auth-form auth-swap-anim"
+          onSubmit={submitRecovery}
+          onChange={() => error && setError("")}
+        >
+          <p className="auth-copy">
+            Choose a strong password for your ticketConfig account.
+          </p>
+          <Password
+            id="authNewPassword"
+            label="New password (8+ characters)"
+            placeholder="New password (8+ characters)"
+          />
+          <Password
+            id="authResetConfirmPassword"
+            label="Confirm new password"
+            placeholder="Confirm new password"
+          />
+          {error && (
+            <div role="alert" id="authError" className="auth-error">
+              {error}
+            </div>
+          )}
+          <button
+            id="authResetPasswordBtn"
+            className="btn btn-primary auth-primary-btn"
+            disabled={busy}
+          >
+            {busy ? "Updating…" : "Update password"}
+          </button>
+        </form>
+      </div>,
+    );
+  }
+
+  if (connected) {
+    return shell(
+      <div className="auth-body auth-swap-anim">
+        <div className="auth-account-card">
+          <div>
+            <div className="auth-account-name">
+              {s.account.name || "Signed in user"}
+            </div>
+            <div className="auth-account-email">{s.account.email}</div>
+          </div>
+          <span className="status-badge status-done">Signed in</span>
+        </div>
+        <button
+          className="btn btn-primary auth-primary-btn"
           id="authLogoutBtn"
           disabled={busy}
           onClick={async () => {
@@ -587,16 +832,114 @@ export function Account() {
         >
           Sign out
         </button>
-      </>
+      </div>,
     );
-  if (pending)
-    return (
+  }
+
+  if (forgot) {
+    const backToSignIn = () => {
+      setForgot(false);
+      setResetSent("");
+      setError("");
+    };
+    return shell(
+      resetSent ? (
+        <div className="auth-body auth-swap-anim">
+          <div className="auth-message-card" role="status">
+            <strong>Check your email</strong>
+            <p id="authResetSentMessage">
+              We sent a password reset link to <strong>{resetSent}</strong>.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn btn-primary auth-primary-btn"
+            id="authForgotBackBtn"
+            onClick={backToSignIn}
+          >
+            Back to sign in
+          </button>
+        </div>
+      ) : (
+        <div className="auth-body">
+          <form
+            className="auth-form auth-swap-anim"
+            onChange={() => error && setError("")}
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setError("");
+              const fields = Object.fromEntries(
+                new FormData(e.currentTarget),
+              ) as Record<string, string>;
+              const email = fields.email.trim();
+              setBusy(true);
+              try {
+                await requestPasswordReset(email);
+                setResetSent(email);
+              } catch (err) {
+                setError(
+                  err instanceof Error
+                    ? err.message
+                    : "Could not send reset email.",
+                );
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            <p className="auth-copy">
+              Enter your email address and we&apos;ll send you a reset link.
+            </p>
+            <input
+              id="authForgotEmail"
+              name="email"
+              className="input-control auth-input"
+              type="email"
+              autoComplete="email"
+              placeholder="Email address"
+              aria-label="Email address"
+              required
+            />
+            {error && (
+              <div role="alert" id="authError" className="auth-error">
+                {error}
+              </div>
+            )}
+            <button
+              id="authForgotSubmitBtn"
+              className="btn btn-primary auth-primary-btn"
+              disabled={busy}
+            >
+              {busy ? "Sending…" : "Send reset link"}
+            </button>
+          </form>
+        </div>
+      ),
       <>
-        <p id="authConfirmMessage">
-          Check {pending} for a confirmation link, then sign in.
-        </p>
+        Remember your password?{" "}
         <button
-          className="btn btn-primary"
+          type="button"
+          className="auth-switch-link"
+          onClick={backToSignIn}
+        >
+          Sign in
+        </button>
+      </>,
+    );
+  }
+
+  if (pending) {
+    return shell(
+      <div className="auth-body auth-swap-anim">
+        <div className="auth-message-card" role="status">
+          <strong>Confirm your email</strong>
+          <p id="authConfirmMessage">
+            Check <strong>{pending}</strong> for a confirmation link, then sign
+            in.
+          </p>
+        </div>
+        <button
+          className="btn btn-primary auth-primary-btn"
           id="authConfirmBtn"
           onClick={() => {
             setPending("");
@@ -605,9 +948,23 @@ export function Account() {
         >
           Go to sign in
         </button>
-      </>
+      </div>,
+      <>
+        Already have an account?{" "}
+        <button
+          type="button"
+          className="auth-switch-link"
+          onClick={() => {
+            setPending("");
+            patch({ signup: false });
+          }}
+        >
+          Sign in
+        </button>
+      </>,
     );
-  const signup = s.signup;
+  }
+
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
@@ -651,74 +1008,119 @@ export function Account() {
       setBusy(false);
     }
   }
-  return (
-    <form
-      onSubmit={submit}
-      style={{ display: "flex", flexDirection: "column", gap: 14 }}
-    >
-      {signup && (
-        <div className="form-row">
-          {["First", "Last"].map((name) => (
-            <div key={name} className="form-field">
+
+  return shell(
+    <div className="auth-body">
+      {s.notice && (
+        <p className="auth-notice" id="authNotice" role="status">
+          {s.notice}
+        </p>
+      )}
+      <form
+        className="auth-form auth-swap-anim"
+        onSubmit={submit}
+        onChange={() => error && setError("")}
+      >
+        {signup && (
+          <div className="auth-row">
+            {[
+              ["First", "First name", "given-name"],
+              ["Last", "Last name", "family-name"],
+            ].map(([name, placeholder, autocomplete]) => (
               <input
+                key={name}
                 id={"auth" + name + "Name"}
                 name={name.toLowerCase() + "Name"}
-                className="input-control"
-                placeholder={name + " name"}
-                aria-label={name + " name"}
-                autoComplete={name === "First" ? "given-name" : "family-name"}
+                className="input-control auth-input"
+                placeholder={placeholder}
+                aria-label={placeholder}
+                autoComplete={autocomplete}
                 required
               />
-            </div>
-          ))}
-        </div>
-      )}
-      <input
-        id={signup ? "authSignupEmail" : "authLoginEmail"}
-        className="input-control"
-        name="email"
-        type="email"
-        autoComplete="email"
-        placeholder="Email"
-        aria-label="Email"
-        required
-      />
-      <Password
-        id={signup ? "authSignupPassword" : "authLoginPassword"}
-        label={signup ? "Password (min 8 characters)" : "Password"}
-      />
-      {signup && <Password id="authConfirmPassword" label="Confirm password" />}
-      {error && (
-        <span role="alert" id="authError">
-          {error}
-        </span>
-      )}
-      <button
-        id={signup ? "authSignupBtn" : "authLoginSubmitBtn"}
-        className="btn btn-primary auth-primary-btn"
-        disabled={busy}
-      >
-        {busy ? "Please wait…" : signup ? "Create account" : "Sign in"}
-      </button>
-      <div className="auth-switch-row">
-        {signup ? "Already have an account?" : "Don't have an account?"}
+            ))}
+          </div>
+        )}
+        <input
+          id={signup ? "authSignupEmail" : "authLoginEmail"}
+          className="input-control auth-input"
+          name="email"
+          type="email"
+          autoComplete="email"
+          placeholder="Email address"
+          aria-label="Email address"
+          required
+        />
+        <Password
+          id={signup ? "authSignupPassword" : "authLoginPassword"}
+          label={signup ? "Password (8+ characters)" : "Password"}
+          placeholder={signup ? "Password (8+ characters)" : "Password"}
+        />
+        {signup && (
+          <Password id="authConfirmPassword" label="Confirm password" />
+        )}
+        {!signup && (
+          <div className="auth-forgot-row">
+            <button
+              type="button"
+              id="authForgotPasswordBtn"
+              className="auth-link-btn"
+              onClick={() => {
+                setForgot(true);
+                setError("");
+              }}
+            >
+              Forgot password?
+            </button>
+          </div>
+        )}
+        {error && (
+          <div role="alert" id="authError" className="auth-error">
+            {error}
+          </div>
+        )}
         <button
-          type="button"
-          className="auth-switch-link"
-          onClick={() => {
-            setError("");
-            patch({ signup: !signup });
-          }}
+          id={signup ? "authSignupBtn" : "authLoginSubmitBtn"}
+          className="btn btn-primary auth-primary-btn"
+          disabled={busy}
         >
-          {signup ? "Sign in" : "Create account"}
+          {busy ? "Please wait…" : signup ? "Create account" : "Sign in"}
         </button>
-      </div>
-      <small>
-        {signup
-          ? "New accounts need email confirmation before signing in."
-          : "Use your ticketConfig account to continue."}
-      </small>
-    </form>
+      </form>
+      <button
+        type="button"
+        id="authGoogleBtn"
+        className="auth-google-btn"
+        disabled={busy}
+        onClick={async () => {
+          setError("");
+          setBusy(true);
+          try {
+            await signInWithGoogle();
+          } catch (err) {
+            setError(
+              err instanceof Error ? err.message : "Google sign-in failed.",
+            );
+            setBusy(false);
+          }
+        }}
+      >
+        <GoogleIcon />
+        <span>{signup ? "Sign up with Google" : "Sign in with Google"}</span>
+      </button>
+    </div>,
+    <>
+      {signup ? "Already have an account?" : "Don't have an account?"}{" "}
+      <button
+        type="button"
+        className="auth-switch-link"
+        onClick={() => {
+          setError("");
+          patch({ signup: !signup });
+        }}
+      >
+        {signup ? "Sign in" : "Sign up"}
+      </button>
+    </>,
   );
 }
 export function Messages({ scoped }: { scoped: boolean }) {

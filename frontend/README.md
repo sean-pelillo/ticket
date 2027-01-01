@@ -6,6 +6,8 @@ The app has one React root. The workspace hook restores the Supabase browser ses
 
 GitHub, coding-agent connections and the assistant still use simulated UI responses until Batches 007–009. Passwords are used only for Supabase form submission and are not stored in workspace state.
 
+Logged-out and new-account sessions land on Projects with the six-step **Get started** guide in the bottom-right corner. The auth card can be closed to explore that page, and it supports email/password sign-in and sign-up, password reset, and Google OAuth (the Google provider must be enabled in Supabase).
+
 ## Verification
 
 Run `npm run check` for lint, formatting, TypeScript, build and Node tests. Run `npm run check:ui` with Google Chrome installed for browser checks against a temporary local production preview.

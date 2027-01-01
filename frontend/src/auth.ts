@@ -34,6 +34,35 @@ export async function signOut(client: SupabaseClient) {
   if (error) throw error;
 }
 
+export async function signInWithGoogle(client: SupabaseClient) {
+  const { error } = await client.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      ...(typeof window !== "undefined"
+        ? { redirectTo: window.location.origin }
+        : {}),
+    },
+  });
+  if (error) throw error;
+}
+
+export async function requestPasswordReset(
+  client: SupabaseClient,
+  email: string,
+) {
+  const { error } = await client.auth.resetPasswordForEmail(email, {
+    ...(typeof window !== "undefined"
+      ? { redirectTo: window.location.origin }
+      : {}),
+  });
+  if (error) throw error;
+}
+
+export async function updatePassword(client: SupabaseClient, password: string) {
+  const { error } = await client.auth.updateUser({ password });
+  if (error) throw error;
+}
+
 export async function signUp(
   client: SupabaseClient,
   email: string,

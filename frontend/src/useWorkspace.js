@@ -4,8 +4,11 @@ import { initialState, selectors, ONBOARDING_STEPS } from "./model";
 import {
   createBrowserAuth,
   signIn as authSignIn,
+  signInWithGoogle as authSignInWithGoogle,
   signOut as authSignOut,
   signUp as authSignUp,
+  requestPasswordReset as authRequestPasswordReset,
+  updatePassword as authUpdatePassword,
   onAuthStateChange,
 } from "./auth";
 import { loadRuntimeConfig, accessToken, apiRequest, ApiError } from "./api";
@@ -79,6 +82,30 @@ function friendlyAuthError(error) {
   if (/already registered|already exists/i.test(message))
     return "An account with this email already exists. Sign in instead.";
   return message;
+}
+
+function onboardingStorageKey(userId) {
+  return `ticketconfig:onboarding:${userId}`;
+}
+
+function readOnboarding(userId) {
+  if (!userId || typeof window === "undefined") return null;
+  try {
+    const saved = JSON.parse(
+      window.localStorage.getItem(onboardingStorageKey(userId)) || "null",
+    );
+    if (!saved || typeof saved !== "object") return null;
+    const steps = {};
+    for (const step of ONBOARDING_STEPS)
+      steps[step.id] = Boolean(saved.steps?.[step.id]);
+    return {
+      collapsed: Boolean(saved.collapsed),
+      dismissed: Boolean(saved.dismissed),
+      steps,
+    };
+  } catch {
+    return null;
+  }
 }
 
 function requestError(error) {
@@ -181,6 +208,8 @@ export function useWorkspace() {
       const payload = await apiRequest("/api/workspace", { token });
       if (userRef.current !== requestedUser) return null;
       const projects = mapWorkspace(payload);
+      if (!projects.length && window.location.hash !== "#projects")
+        window.history.replaceState(null, "", "#projects");
       set((prev) => hydrateState(prev, projects, preferredProjectId));
       return projects;
     } catch (error) {
@@ -222,9 +251,9 @@ export function useWorkspace() {
     } catch {
       // The local session is cleared by the state reset below regardless.
     }
-    set((prev) => ({
+    set(() => ({
       ...initialState(),
-      activeView: prev.activeView,
+      activeView: "projects",
       loading: false,
       authReady: true,
       notice: message,
@@ -242,21 +271,28 @@ export function useWorkspace() {
     if (!user) {
       set((prev) => ({
         ...initialState(),
-        activeView: prev.activeView,
+        activeView: "projects",
         loading: false,
         authReady: true,
+        notice: prev.notice,
       }));
       return;
     }
-    set((prev) => {
+    set(() => {
       const fresh = initialState();
+      const saved = readOnboarding(id);
       return {
         ...fresh,
-        activeView: prev.activeView,
+        activeView: route(),
         account: accountFromUser(user),
         onboarding: {
           ...fresh.onboarding,
-          steps: { ...fresh.onboarding.steps, account: true },
+          ...(saved || {}),
+          steps: {
+            ...fresh.onboarding.steps,
+            ...(saved?.steps || {}),
+            account: true,
+          },
         },
         authReady: true,
         loading: true,
@@ -277,8 +313,14 @@ export function useWorkspace() {
           config.supabasePublishableKey,
         );
         clientRef.current = client;
-        subscription = onAuthStateChange(client, (_event, session) => {
-          if (active) applySession(session);
+        subscription = onAuthStateChange(client, (event, session) => {
+          if (!active) return;
+          if (event === "PASSWORD_RECOVERY") {
+            if (session) applySession(session);
+            set((prev) => ({ ...prev, passwordRecovery: true }));
+            return;
+          }
+          applySession(session);
         });
         const { data } = await client.auth.getSession();
         if (active) applySession(data.session ?? null);
@@ -298,6 +340,29 @@ export function useWorkspace() {
     };
     // The client is created once for the lifetime of the workspace.
   }, []);
+
+  useEffect(() => {
+    const userId = userRef.current;
+    if (
+      !s.account.loggedIn ||
+      !userId ||
+      s.passwordRecovery ||
+      typeof window === "undefined"
+    )
+      return;
+    try {
+      window.localStorage.setItem(
+        onboardingStorageKey(userId),
+        JSON.stringify({
+          collapsed: s.onboarding.collapsed,
+          dismissed: s.onboarding.dismissed,
+          steps: s.onboarding.steps,
+        }),
+      );
+    } catch {
+      // Onboarding progress is a convenience; storage may be unavailable.
+    }
+  }, [s.account.loggedIn, s.onboarding, s.passwordRecovery]);
 
   useEffect(() => {
     if (!s.account.loggedIn) return;
@@ -393,16 +458,21 @@ export function useWorkspace() {
     }));
   }
   function go(view) {
+    if (!s.projects.length) view = "projects";
     if (route() !== view) window.history.pushState(null, "", "#" + view);
     patch({ activeView: view, dialogs: [], menu: "", step: "" });
   }
   useEffect(() => {
     function change() {
-      patch({ activeView: route(), dialogs: [], menu: "" });
+      patch({
+        activeView: s.projects.length ? route() : "projects",
+        dialogs: [],
+        menu: "",
+      });
     }
     window.addEventListener("hashchange", change);
     return () => window.removeEventListener("hashchange", change);
-  }, []);
+  }, [s.projects.length]);
   useEffect(() => {
     if (!s.notice) return;
     const timer = window.setTimeout(() => patch({ notice: "" }), 3500);
@@ -851,6 +921,9 @@ export function useWorkspace() {
           ? created.id
           : undefined;
       await fetchAndHydrate(createdId, true);
+      complete("github");
+      complete("repo");
+      complete("folder");
       close();
       notify("Connected " + repo);
     } catch (error) {
@@ -899,6 +972,7 @@ export function useWorkspace() {
         defaultAgentId: values.defaultAgentId ?? prev.settings.defaultAgentId,
       },
     }));
+    complete("folder");
     notify("Settings saved");
     return true;
   }
@@ -993,6 +1067,35 @@ export function useWorkspace() {
       throw new Error(friendlyAuthError(error), { cause: error });
     }
   }
+  async function signInWithGoogle() {
+    const client = clientRef.current;
+    if (!client) throw new Error("Authentication is not configured.");
+    try {
+      await authSignInWithGoogle(client);
+    } catch (error) {
+      throw new Error(friendlyAuthError(error), { cause: error });
+    }
+  }
+  async function requestPasswordReset(email) {
+    const client = clientRef.current;
+    if (!client) throw new Error("Authentication is not configured.");
+    try {
+      await authRequestPasswordReset(client, email);
+    } catch (error) {
+      throw new Error(friendlyAuthError(error), { cause: error });
+    }
+  }
+  async function updatePassword(password) {
+    const client = clientRef.current;
+    if (!client) throw new Error("Authentication is not configured.");
+    try {
+      await authUpdatePassword(client, password);
+      patch({ passwordRecovery: false });
+      notify("Password updated");
+    } catch (error) {
+      throw new Error(friendlyAuthError(error), { cause: error });
+    }
+  }
   async function signOut() {
     try {
       await authSignOut(clientRef.current);
@@ -1000,9 +1103,9 @@ export function useWorkspace() {
       // Clear local state even if the provider cannot be reached.
     }
     userRef.current = null;
-    set((prev) => ({
+    set(() => ({
       ...initialState(),
-      activeView: prev.activeView,
+      activeView: "projects",
       loading: false,
       authReady: true,
       notice: "Signed out",
@@ -1076,6 +1179,9 @@ export function useWorkspace() {
     setup,
     signIn,
     signUp,
+    signInWithGoogle,
+    requestPasswordReset,
+    updatePassword,
     signOut,
     assign,
     selected,

@@ -347,6 +347,15 @@ export function createMockBackend(fixture) {
         },
       });
     }
+    if (url.pathname === "/auth/v1/recover" && method === "POST") {
+      const body = route.request().postDataJSON() || {};
+      if (typeof body.email !== "string" || !body.email.includes("@"))
+        return json(route, 400, {
+          error: "validation_failed",
+          msg: "Invalid email",
+        });
+      return json(route, 200, {});
+    }
     if (url.pathname === "/auth/v1/signup" && method === "POST") {
       const body = route.request().postDataJSON() || {};
       if (typeof body.email !== "string" || !body.email.includes("@"))

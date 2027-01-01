@@ -648,150 +648,30 @@ export function SettingsDialog() {
   );
 }
 export function AuthDialog({ gate = false }: { gate?: boolean }) {
-  const { s, close, connected } = useApp();
+  const { s, close, patch } = useApp();
+  const isOpen = gate
+    ? !s.authDismissed
+    : s.dialogs.includes("authModalBackdrop") || s.passwordRecovery;
+
+  function dismissBackdrop() {
+    if (s.passwordRecovery) return;
+    if (gate) patch({ authDismissed: true });
+    else close();
+  }
 
   return (
     <div
-      className={
-        "modal-backdrop " +
-        (gate || s.dialogs.includes("authModalBackdrop") ? "open" : "")
-      }
+      className={"modal-backdrop auth-backdrop " + (isOpen ? "open" : "")}
       id="authModalBackdrop"
       onClick={(e) => {
-        if (!gate && e.target === e.currentTarget) close();
+        if (e.target === e.currentTarget) dismissBackdrop();
       }}
       role="dialog"
       aria-modal="true"
       aria-labelledby="authModalTitle"
     >
       <div className="modal modal-auth">
-        <div className="auth-split">
-          <div className="auth-brand-panel">
-            <div className="auth-brand-top">
-              <div className="auth-brand-logo">
-                <span className="brand-wordmark">
-                  <strong>ticket</strong>
-                  <span>Config</span>
-                </span>
-              </div>
-              <h2 className="auth-brand-welcome" id="authBrandWelcome">
-                {s.signup ? "Welcome to ticketConfig" : "Welcome back"}
-              </h2>
-              <p
-                className="auth-brand-sub"
-                id="authBrandSub"
-                style={{ display: s.signup ? "flex" : "none" }}
-              >
-                ticketConfig is a modern task management tool, built for the ai
-                era
-              </p>
-            </div>
-
-            <div className="auth-ticket-silhouettes" aria-hidden="true">
-              <svg
-                width="230"
-                height="120"
-                viewBox="0 0 230 120"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <g transform="translate(8 32) rotate(-14)">
-                  <path
-                    d="M8 0H106C110.418 0 114 3.58172 114 8V22C107.373 22 102 27.3726 102 34C102 40.6274 107.373 46 114 46V60C114 64.4183 110.418 68 106 68H8C3.58172 68 0 64.4183 0 60V46C6.62742 46 12 40.6274 12 34C12 27.3726 6.62742 22 0 22V8C0 3.58172 3.58172 0 8 0Z"
-                    fill="rgba(45, 114, 217, 0.14)"
-                    stroke="rgba(91, 155, 255, 0.45)"
-                    strokeWidth="2"
-                  />
-                  <line
-                    x1="24"
-                    y1="24"
-                    x2="72"
-                    y2="24"
-                    stroke="rgba(91, 155, 255, 0.35)"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                  />
-                  <line
-                    x1="24"
-                    y1="36"
-                    x2="54"
-                    y2="36"
-                    stroke="rgba(91, 155, 255, 0.25)"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                  />
-                </g>
-                <g transform="translate(76 64) rotate(-10)">
-                  <path
-                    d="M8 0H106C110.418 0 114 3.58172 114 8V22C107.373 22 102 27.3726 102 34C102 40.6274 107.373 46 114 46V60C114 64.4183 110.418 68 106 68H8C3.58172 68 0 64.4183 0 60V46C6.62742 46 12 40.6274 12 34C12 27.3726 6.62742 22 0 22V8C0 3.58172 3.58172 0 8 0Z"
-                    fill="rgba(16, 65, 155, 0.35)"
-                    stroke="rgba(91, 155, 255, 0.55)"
-                    strokeWidth="2"
-                  />
-                  <line
-                    x1="24"
-                    y1="24"
-                    x2="78"
-                    y2="24"
-                    stroke="rgba(91, 155, 255, 0.42)"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                  />
-                  <line
-                    x1="24"
-                    y1="36"
-                    x2="60"
-                    y2="36"
-                    stroke="rgba(91, 155, 255, 0.3)"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                  />
-                </g>
-              </svg>
-            </div>
-          </div>
-
-          <div className="auth-form-panel">
-            <div className="auth-form-header">
-              <div>
-                <h2 className="auth-form-title" id="authModalTitle">
-                  {connected
-                    ? "Your account"
-                    : s.signup
-                      ? "Create your account"
-                      : "Sign in to your account"}
-                </h2>
-                <p
-                  className="auth-form-subtitle"
-                  id="authModalSubtitle"
-                  style={{ display: connected ? "flex" : "none" }}
-                ></p>
-              </div>
-              {!gate && (
-                <button
-                  type="button"
-                  className="btn btn-subtle btn-sm"
-                  onClick={close}
-                  data-close="authModalBackdrop"
-                  aria-label="Close"
-                >
-                  ✕
-                </button>
-              )}
-            </div>
-            <div
-              id="authModalBody"
-              style={{ display: "flex", flexDirection: "column", gap: "14px" }}
-            >
-              {s.notice && !connected && (
-                <p className="info-banner" id="authNotice" role="status">
-                  {s.notice}
-                </p>
-              )}
-              <Account key={String(s.signup)} />
-            </div>
-          </div>
-        </div>
+        <Account key={String(s.signup)} gate={gate} />
       </div>
     </div>
   );

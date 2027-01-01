@@ -49,7 +49,10 @@ function Shell() {
         </div>
       </main>
     );
-  if (!s.account.loggedIn) return <AuthDialog gate key="signin" />;
+  const gateOpen =
+    !s.account.loggedIn &&
+    !s.authDismissed &&
+    !s.dialogs.includes("authModalBackdrop");
 
   return (
     <>
@@ -91,6 +94,10 @@ function Shell() {
             return null;
         }
       })}
+      {gateOpen && <AuthDialog gate key="signin" />}
+      {s.passwordRecovery && !s.dialogs.includes("authModalBackdrop") && (
+        <AuthDialog key="recovery" />
+      )}
       <div className="toast-container" id="toastContainer" aria-live="polite">
         {s.notice && (
           <div role="status" className="toast show">

@@ -1,4 +1,4 @@
-/* global document, window */
+/* global document, window, structuredClone */
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -266,8 +266,74 @@ try {
   await guide.goBack();
   await guide.locator("#ticketsView").waitFor();
 
+  const emptyFixture = structuredClone(fixture);
+  emptyFixture.projects = [];
+  emptyFixture.batches = [];
+  emptyFixture.tickets = [];
+  emptyFixture.activity_records = [];
+  const newUserResult = await page(url, {
+    backend: createMockBackend(emptyFixture),
+  });
+  const newUser = newUserResult.p;
+  await newUser.locator("#projectsView").waitFor();
+  await newUser
+    .locator("#projectsCountLabel")
+    .getByText("0 connected repositories")
+    .waitFor();
+  assert.ok(
+    await newUser
+      .locator("#navProjectsBtn")
+      .evaluate((el) => el.classList.contains("active")),
+    "new users land on Projects",
+  );
+  await newUser.locator("#onboardingCard").waitFor();
+  assert.equal(
+    await newUser
+      .locator("#onboardingStepsList [data-onboarding-step]")
+      .count(),
+    6,
+    "the onboarding guide shows six steps",
+  );
+  await newUser.locator('[data-onboarding-step="account"].done').waitFor();
+
   const authResult = await page(url, { signedIn: false });
   const auth = authResult.p;
+  await auth.locator("#authLoginEmail").waitFor();
+  await auth
+    .locator(".auth-eyebrow")
+    .getByText("Please enter your details")
+    .waitFor();
+  await auth.locator(".auth-title").getByText("Welcome back").waitFor();
+  await auth.locator("#authTabSignin").getByText("Sign in").waitFor();
+  await auth.locator("#authTabSignup").getByText("Create account").waitFor();
+  await auth
+    .locator("#authGoogleBtn")
+    .getByText("Sign in with Google")
+    .waitFor();
+  await auth.locator("#authGoogleBtn .auth-google-icon").waitFor();
+  assert.equal(
+    await auth.locator("#authLoginPassword").getAttribute("type"),
+    "password",
+  );
+  await auth.click("#authLoginPasswordToggle");
+  assert.equal(
+    await auth.locator("#authLoginPassword").getAttribute("type"),
+    "text",
+  );
+  await auth.click("#authLoginPasswordToggle");
+  assert.equal(
+    await auth.locator("#authLoginPassword").getAttribute("type"),
+    "password",
+  );
+  await auth.click(".auth-close-btn");
+  await auth.locator("#authModalBackdrop").waitFor({ state: "detached" });
+  await auth.locator("#projectsView").waitFor();
+  await auth.locator("#onboardingCard").waitFor();
+  assert.equal(
+    await auth.locator("#onboardingStepsList [data-onboarding-step]").count(),
+    6,
+  );
+  await auth.click("#headerProfileBtn");
   await auth.locator("#authLoginEmail").waitFor();
   await auth.fill("#authLoginEmail", "demo@example.invalid");
   await auth.fill("#authLoginPassword", "wrong-password");
@@ -280,7 +346,26 @@ try {
     "Failed to load resource: the server responded with a status of 400 (Bad Request)",
   );
   if (expected >= 0) errors.splice(expected, 1);
+  await auth.click("#authForgotPasswordBtn");
+  await auth.locator("#authForgotEmail").waitFor();
+  await auth.fill("#authForgotEmail", "demo@example.invalid");
+  await auth.click("#authForgotSubmitBtn");
+  await auth
+    .locator("#authResetSentMessage")
+    .getByText("demo@example.invalid")
+    .waitFor();
+  await auth.click("#authForgotBackBtn");
+  await auth.locator("#authLoginEmail").waitFor();
   await auth.click(".auth-switch-link");
+  await auth
+    .locator(".auth-eyebrow")
+    .getByText("Create your account")
+    .waitFor();
+  await auth.locator(".auth-title").getByText("Welcome").waitFor();
+  await auth
+    .locator("#authGoogleBtn")
+    .getByText("Sign up with Google")
+    .waitFor();
   await auth.fill("#authFirstName", "New");
   await auth.fill("#authLastName", "User");
   await auth.fill("#authSignupEmail", "new@example.invalid");
