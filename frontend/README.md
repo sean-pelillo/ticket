@@ -1,13 +1,15 @@
-# React preview
+# React application
 
 Run `npm ci` and `npm run dev` from the repository root. The root page uses React. The unmodified Stitch reference is at `/prototypes/v0.2.html` during development and stays outside the production bundle.
 
-The app has one React root. The workspace hook owns the in-memory session. The model supplies sample projects, batch rules, filters and simulated responses. Page, dialog, board and assistant components consume the same workspace through React context. Each project's ticket array is shared with the active view. State updates clone the sample graph to preserve that relationship.
+The app has one React root. The workspace hook restores the Supabase browser session, loads owner-scoped projects, batches, tickets and activity from the Worker (`GET /api/workspace`) and sends mutations through `POST /api/projects/:id/commands` or project metadata `PATCH` requests. Runtime Supabase configuration is loaded from `GET /api/config`; `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` can supply it at build time instead. The model holds UI state and selectors, while `mappers.ts` translates persisted records to the existing V0.2 shapes. No sample workspace data ships in production.
+
+GitHub, coding-agent connections and the assistant still use simulated UI responses until Batches 007–009. Passwords are used only for Supabase form submission and are not stored in workspace state.
 
 ## Verification
 
 Run `npm run check` for lint, formatting, TypeScript, build and Node tests. Run `npm run check:ui` with Google Chrome installed for browser checks against a temporary local production preview.
 
-The browser suite compares both versions in the same Chrome session at 320, 375, 414, 768, 1024 and 1440 pixels wide. Desktop comparisons also cover Backlog, Projects and ticket details. A pixel counts as different when any RGB channel differs by more than 10. A difference of 1% or more fails the check. The suite also checks console errors, overflow, navigation, setup, account creation, ticket and batch changes, project switching, simulated agents and chat.
+The browser suite compares both versions in the same Chrome session at 320, 375, 414, 768, 1024 and 1440 pixels wide. Desktop comparisons also cover Backlog, Projects and ticket details. A pixel counts as different when any RGB channel differs by more than 10. A difference of 1% or more fails the check. Workflow checks use the deterministic fixture and mock Supabase/Worker contract under `tests/fixtures/` and `scripts/lib/` and cover authentication, reload persistence, batch locking, session expiry, MCP/backend refresh and console/overflow errors.
 
-These checks use sample data. Refreshing resets edits. See the [launch checklist](../docs/mvp-launch.md) for persistent storage, authentication, provider branding and integration work.
+See the [Batch 006 notes](../docs/batch-006.md) and [launch checklist](../docs/mvp-launch.md) for implemented persistence and remaining live integration validation.

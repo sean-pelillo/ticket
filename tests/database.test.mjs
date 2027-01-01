@@ -21,49 +21,51 @@ test("RLS isolates accounts and enforces ownership across related records", asyn
       grant execute on function auth.uid() to anon, authenticated;
       insert into auth.users values ('${a}'), ('${b}');
     `);
-    await db.exec(
-      await readFile(
-        "supabase/migrations/20261231224000_initial_schema.sql",
-        "utf8",
-      ),
-    );
+    for (const name of [
+      "20261231224000_initial_schema.sql",
+      "20261231230000_core_operations.sql",
+      "20261231231000_batch_delete.sql",
+      "20270101000000_batch_006_persistence.sql",
+    ]) {
+      await db.exec(await readFile(`supabase/migrations/${name}`, "utf8"));
+    }
     await db.exec(
       `set role authenticated; select set_config('request.jwt.claim.sub', '${a}', false);`,
     );
     const project = (
       await db.query("insert into projects (name) values ('A') returning id")
     ).rows[0].id;
-    const batch = (
-      await db.query(
-        "insert into batches (project_id, number, name) values ($1, 1, 'First') returning id",
-        [project],
-      )
-    ).rows[0].id;
-    const ticket = (
-      await db.query(
-        "insert into tickets (project_id, batch_id, number, title) values ($1, $2, 1, 'Test') returning id",
-        [project, batch],
-      )
-    ).rows[0].id;
+    const command = async (action, data = {}) =>
+      (
+        await db.query(
+          "select public.ticket_command($1,$2,$3::jsonb) as result",
+          [project, action, JSON.stringify(data)],
+        )
+      ).rows[0].result;
+    const batch = await command("batch.create", { name: "First" });
+    const ticket = await command("ticket.create", {
+      title: "Test",
+      batch_id: batch.id,
+    });
+    await command("assignment.create", {
+      ticket_id: ticket.id,
+      assignee: "Agent",
+    });
     await db.query(
-      "insert into assignments (project_id, ticket_id, assignee) values ($1, $2, 'Agent')",
-      [project, ticket],
+      "update projects set repo='owner/repo', branch='main', folder='tickets/' where id=$1",
+      [project],
     );
-    await db.query(
-      "insert into activity_records (project_id, ticket_id, action) values ($1, $2, 'created')",
-      [project, ticket],
-    );
-    for (const table of [
-      "projects",
-      "batches",
-      "tickets",
-      "assignments",
-      "activity_records",
+    for (const [table, expected] of [
+      ["projects", 1],
+      ["batches", 1],
+      ["tickets", 1],
+      ["assignments", 1],
+      ["activity_records", 3],
     ]) {
       assert.equal(
         (await db.query(`select count(*)::int as count from ${table}`)).rows[0]
           .count,
-        1,
+        expected,
       );
     }
     await db.exec(`select set_config('request.jwt.claim.sub', '${b}', false)`);
@@ -89,13 +91,8 @@ test("RLS isolates accounts and enforces ownership across related records", asyn
       ).rows.length,
       0,
     );
-    assert.equal(
-      (
-        await db.query("delete from tickets where id = $1 returning id", [
-          ticket,
-        ])
-      ).rows.length,
-      0,
+    await assert.rejects(
+      db.query("delete from tickets where id = $1 returning id", [ticket.id]),
     );
     await assert.rejects(
       db.query("insert into projects (name, owner_id) values ('forged', $1)", [
@@ -119,8 +116,8 @@ test("RLS isolates accounts and enforces ownership across related records", asyn
     ).rows[0].id;
     await assert.rejects(
       db.query(
-        "insert into tickets (project_id, batch_id, number, title) values ($1, $2, 1, 'cross project')",
-        [projectB, batch],
+        "select public.ticket_command($1,'ticket.create',$2::jsonb) as result",
+        [projectB, JSON.stringify({ title: "cross", batch_id: batch.id })],
       ),
     );
     await db.exec("reset role; set role anon");

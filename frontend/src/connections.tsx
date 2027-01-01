@@ -15,6 +15,7 @@ export function GitHubDialog() {
     f,
 
     connectRepo,
+    disconnectGithub,
     patch,
     complete,
   } = useApp();
@@ -137,7 +138,7 @@ export function GitHubDialog() {
                 <select
                   className="select-control"
                   id="githubSwitchProjectSelect"
-                  {...field("githubSwitchProjectSelect", project.id)}
+                  {...field("githubSwitchProjectSelect", project?.id || "")}
                   style={{ flex: "1" }}
                 >
                   {s.projects.map((p) => (
@@ -151,7 +152,9 @@ export function GitHubDialog() {
                   className="btn btn-primary"
                   id="githubSwitchProjectBtn"
                   onClick={() => {
-                    switchProject(f.githubSwitchProjectSelect || project.id);
+                    switchProject(
+                      f.githubSwitchProjectSelect || project?.id || "",
+                    );
                   }}
                 >
                   Switch Project
@@ -219,10 +222,8 @@ export function GitHubDialog() {
             type="button"
             className="btn btn-danger-outline"
             id="githubDisconnectBtn"
-            onClick={() => {
-              patch({
-                github: { ...g, authenticated: false, connected: false },
-              });
+            onClick={async () => {
+              await disconnectGithub();
               close();
             }}
             style={{
@@ -483,13 +484,13 @@ export function SettingsDialog() {
     agents,
 
     close,
-    notify,
     open,
     g,
     field,
     f,
 
     update,
+    saveSettings,
   } = useApp();
 
   return (
@@ -630,17 +631,13 @@ export function SettingsDialog() {
             type="button"
             className="btn btn-primary"
             id="saveSettingsBtn"
-            onClick={() => {
-              update((d) => {
-                d.settings.defaultFolder = f.settingsFolderInput || g.folder;
-                d.github.folder = d.settings.defaultFolder;
-                d.projects.find((p) => p.id === d.activeProjectId)!.folder =
-                  d.github.folder;
-                d.settings.defaultAgentId =
-                  f.settingsDefaultAgentSelect ?? s.settings.defaultAgentId;
+            onClick={async () => {
+              const ok = await saveSettings({
+                defaultFolder: f.settingsFolderInput || g.folder,
+                defaultAgentId:
+                  f.settingsDefaultAgentSelect ?? s.settings.defaultAgentId,
               });
-              close();
-              notify("Settings saved");
+              if (ok) close();
             }}
           >
             Save Settings
@@ -650,18 +647,18 @@ export function SettingsDialog() {
     </div>
   );
 }
-export function AuthDialog() {
+export function AuthDialog({ gate = false }: { gate?: boolean }) {
   const { s, close, connected } = useApp();
 
   return (
     <div
       className={
         "modal-backdrop " +
-        (s.dialogs.includes("authModalBackdrop") ? "open" : "")
+        (gate || s.dialogs.includes("authModalBackdrop") ? "open" : "")
       }
       id="authModalBackdrop"
       onClick={(e) => {
-        if (e.target === e.currentTarget) close();
+        if (!gate && e.target === e.currentTarget) close();
       }}
       role="dialog"
       aria-modal="true"
@@ -770,20 +767,27 @@ export function AuthDialog() {
                   style={{ display: connected ? "flex" : "none" }}
                 ></p>
               </div>
-              <button
-                type="button"
-                className="btn btn-subtle btn-sm"
-                onClick={close}
-                data-close="authModalBackdrop"
-                aria-label="Close"
-              >
-                ✕
-              </button>
+              {!gate && (
+                <button
+                  type="button"
+                  className="btn btn-subtle btn-sm"
+                  onClick={close}
+                  data-close="authModalBackdrop"
+                  aria-label="Close"
+                >
+                  ✕
+                </button>
+              )}
             </div>
             <div
               id="authModalBody"
               style={{ display: "flex", flexDirection: "column", gap: "14px" }}
             >
+              {s.notice && !connected && (
+                <p className="info-banner" id="authNotice" role="status">
+                  {s.notice}
+                </p>
+              )}
               <Account key={String(s.signup)} />
             </div>
           </div>

@@ -1,0 +1,619 @@
+{
+  "projects": [
+    {
+      "id": "proj_ticket",
+      "name": "ticket",
+      "repo": "sean-pelillo/ticket",
+      "branch": "main",
+      "folder": "tickets/",
+      "last_synced": null,
+      "created_at": "2026-12-24T00:00:00.000Z",
+      "next_ticket_number": 10,
+      "next_batch_number": 3
+    },
+    {
+      "id": "proj_agent_runner",
+      "name": "agent-runner",
+      "repo": "sean-pelillo/agent-runner",
+      "branch": "main",
+      "folder": "tickets/",
+      "last_synced": null,
+      "created_at": "2026-12-24T00:00:00.000Z",
+      "next_ticket_number": 4,
+      "next_batch_number": 1
+    },
+    {
+      "id": "proj_docs_site",
+      "name": "docs-site",
+      "repo": "sean-pelillo/docs-site",
+      "branch": "develop",
+      "folder": ".tickets/",
+      "last_synced": null,
+      "created_at": "2026-12-24T00:00:00.000Z",
+      "next_ticket_number": 3,
+      "next_batch_number": 1
+    }
+  ],
+  "batches": [
+    {
+      "id": "batch_001",
+      "project_id": "proj_ticket",
+      "number": 1,
+      "name": "Auth & GitHub Sync",
+      "description": "OAuth flow, repository sync, and ticket file parsing",
+      "status": "open",
+      "created_at": "2026-12-24T00:00:00.000Z"
+    },
+    {
+      "id": "batch_002",
+      "project_id": "proj_ticket",
+      "number": 2,
+      "name": "Workspace & AI Assistant",
+      "description": "Core dashboard layout, filter bar, and AI inference",
+      "status": "open",
+      "created_at": "2026-12-24T00:00:00.000Z"
+    }
+  ],
+  "tickets": [
+    {
+      "id": "30000000-0000-4000-8000-000000000001",
+      "project_id": "proj_ticket",
+      "batch_id": "batch_001",
+      "number": 1,
+      "title": "GitHub OAuth & Repository Auth",
+      "description": "Implement GitHub OAuth flow and scoped repository token handling so Ticket can read and commit ticket Markdown files.",
+      "acceptance_criteria": [
+        {
+          "text": "Users can initiate OAuth sign-in from the header",
+          "done": true
+        },
+        {
+          "text": "Repository and branch selectors populate after auth",
+          "done": true
+        },
+        {
+          "text": "Expired tokens prompt clean re-authentication",
+          "done": false
+        }
+      ],
+      "status": "in_progress",
+      "type": "Feature",
+      "notes": "Using PKCE flow for client-side token exchange. Scope limited to repo contents.",
+      "blocker": null,
+      "priority": "Critical",
+      "execution": {
+        "state": "Running",
+        "agentId": "claude-code"
+      },
+      "test_result": "14/16 passing",
+      "position": 1,
+      "created_at": "2026-12-26T00:00:00.000Z",
+      "updated_at": "2026-12-31T00:00:00.000Z"
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000002",
+      "project_id": "proj_ticket",
+      "batch_id": "batch_001",
+      "number": 2,
+      "title": "Ticket File Parser",
+      "description": "Parse Markdown ticket files with YAML frontmatter into structured client-side ticket objects and serialize edits back to clean Markdown.",
+      "acceptance_criteria": [
+        {
+          "text": "Parse id, title, type, status, priority, created, updated YAML fields",
+          "done": true
+        },
+        {
+          "text": "Extract Description, Acceptance Criteria, Notes, and Activity sections",
+          "done": false
+        },
+        {
+          "text": "Preserve unknown frontmatter keys on round-trip save",
+          "done": false
+        }
+      ],
+      "status": "in_progress",
+      "type": "Feature",
+      "notes": "Ensure checklist items (- [ ] / - [x]) map cleanly to boolean arrays.",
+      "blocker": null,
+      "priority": "High",
+      "execution": {
+        "state": "Paused",
+        "agentId": "codex"
+      },
+      "test_result": "9/12 passing",
+      "position": 2,
+      "created_at": "2026-12-27T00:00:00.000Z",
+      "updated_at": "2026-12-31T00:00:00.000Z"
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000003",
+      "project_id": "proj_ticket",
+      "batch_id": "batch_002",
+      "number": 3,
+      "title": "Dashboard Layout & Filter Bar",
+      "description": "Build the main 4-column ticket board, compact search/filter/sort toolbar, and floating AI Assistant.",
+      "acceptance_criteria": [
+        {
+          "text": "Responsive 4-column status board on desktop viewports",
+          "done": true
+        },
+        {
+          "text": "Single-row search, batch, status, and sort controls",
+          "done": true
+        },
+        {
+          "text": "Floating AI Assistant launcher expands workspace to full width",
+          "done": true
+        }
+      ],
+      "status": "closed",
+      "type": "Feature",
+      "notes": "Aligned spacing and flat borders with the Atlassian design reference.",
+      "blocker": null,
+      "priority": "High",
+      "execution": {
+        "state": "Complete",
+        "agentId": "claude-code"
+      },
+      "test_result": "18/18 passing",
+      "position": 3,
+      "created_at": "2026-12-24T00:00:00.000Z",
+      "updated_at": "2026-12-30T00:00:00.000Z"
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000004",
+      "project_id": "proj_ticket",
+      "batch_id": null,
+      "number": 4,
+      "title": "Ticket Editor & Detail Modal",
+      "description": "Create a modal for viewing ticket metadata, toggling acceptance criteria checklists, editing fields inline, and deleting with confirmation.",
+      "acceptance_criteria": [
+        {
+          "text": "Clicking any ticket card opens the detail modal",
+          "done": false
+        },
+        {
+          "text": "Users can check/uncheck acceptance criteria items",
+          "done": false
+        },
+        {
+          "text": "Inline edit mode updates dashboard state immediately",
+          "done": false
+        }
+      ],
+      "status": "todo",
+      "type": "Feature",
+      "notes": "Keep metadata compact at the top so the description and agent execution stay prominent.",
+      "blocker": null,
+      "priority": "High",
+      "execution": {
+        "state": "Idle",
+        "agentId": null
+      },
+      "test_result": "Not run",
+      "position": 4,
+      "created_at": "2026-12-28T00:00:00.000Z",
+      "updated_at": "2026-12-30T00:00:00.000Z"
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000005",
+      "project_id": "proj_ticket",
+      "batch_id": "batch_002",
+      "number": 5,
+      "title": "AI Assistant Integration",
+      "description": "Connect the AI Assistant so developers can ask questions about batches, blockers, and individual tickets.",
+      "acceptance_criteria": [
+        {
+          "text": "Dashboard assistant summarizes current batches and blockers",
+          "done": true
+        },
+        {
+          "text": "Ticket-specific assistant receives full ticket context automatically",
+          "done": true
+        },
+        {
+          "text": "Graceful fallback when inference endpoint is offline",
+          "done": true
+        }
+      ],
+      "status": "done",
+      "type": "Feature",
+      "notes": "Currently using deterministic context-aware mock responses for V0.1.",
+      "blocker": null,
+      "priority": "Medium",
+      "execution": {
+        "state": "Complete",
+        "agentId": "claude-code"
+      },
+      "test_result": "12/12 passing",
+      "position": 5,
+      "created_at": "2026-12-27T00:00:00.000Z",
+      "updated_at": "2026-12-31T00:00:00.000Z"
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000006",
+      "project_id": "proj_ticket",
+      "batch_id": null,
+      "number": 6,
+      "title": "Coding Agent Connections",
+      "description": "Support configuring Codex, Claude Code, and custom agents, then dispatching Start Task or Continue Task prompts.",
+      "acceptance_criteria": [
+        {
+          "text": "Agents modal lists supported agents and connection status",
+          "done": false
+        },
+        {
+          "text": "Connected agents appear in ticket execution selector",
+          "done": false
+        },
+        {
+          "text": "Start Task and Continue Task generate tailored prompts",
+          "done": false
+        }
+      ],
+      "status": "todo",
+      "type": "Feature",
+      "notes": "Tickets remain independent of any single coding agent.",
+      "blocker": null,
+      "priority": "Critical",
+      "execution": {
+        "state": "Idle",
+        "agentId": null
+      },
+      "test_result": "Not run",
+      "position": 6,
+      "created_at": "2026-12-29T00:00:00.000Z",
+      "updated_at": "2026-12-31T00:00:00.000Z"
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000007",
+      "project_id": "proj_ticket",
+      "batch_id": "batch_001",
+      "number": 7,
+      "title": "Repository Synchronization",
+      "description": "Implement two-way sync between Ticket and GitHub so external commits from coding agents automatically refresh the dashboard.",
+      "acceptance_criteria": [
+        {
+          "text": "Sync button pulls latest ticket files from selected branch",
+          "done": false
+        },
+        {
+          "text": "Last synced timestamp updates in dashboard header",
+          "done": false
+        },
+        {
+          "text": "Merge conflicts surface a clear resolution prompt",
+          "done": false
+        }
+      ],
+      "status": "in_progress",
+      "type": "Improvement",
+      "notes": "Waiting on 00001 GitHub OAuth token refresh and 00002 Markdown parser completion.",
+      "blocker": "Missing dependency: 00001 OAuth token refresh",
+      "priority": "High",
+      "execution": {
+        "state": "Blocked",
+        "agentId": "codex"
+      },
+      "test_result": "4/9 passing",
+      "position": 7,
+      "created_at": "2026-12-28T00:00:00.000Z",
+      "updated_at": "2026-12-30T00:00:00.000Z"
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000008",
+      "project_id": "proj_ticket",
+      "batch_id": null,
+      "number": 8,
+      "title": "API & Network Error Handling",
+      "description": "Add consistent error boundaries, rate-limit backoff, and non-intrusive toast notifications for failed GitHub requests.",
+      "acceptance_criteria": [
+        {
+          "text": "Surface clear retry action on network timeout",
+          "done": false
+        },
+        {
+          "text": "Log structured error context without exposing tokens",
+          "done": false
+        }
+      ],
+      "status": "todo",
+      "type": "Technical Debt",
+      "notes": "Follow WCAG contrast guidelines for all error banners.",
+      "blocker": "User decision required: retry backoff threshold",
+      "priority": "Medium",
+      "execution": {
+        "state": "Idle",
+        "agentId": null
+      },
+      "test_result": "Not run",
+      "position": 8,
+      "created_at": "2026-12-29T00:00:00.000Z",
+      "updated_at": "2026-12-29T00:00:00.000Z"
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000009",
+      "project_id": "proj_ticket",
+      "batch_id": null,
+      "number": 9,
+      "title": "Frontend Workflow Testing",
+      "description": "Document and verify the end-to-end V0.1 prototype workflow across dashboard filtering, ticket creation, agent connection, and AI assistant queries.",
+      "acceptance_criteria": [
+        {
+          "text": "Verify all modals open, close via Escape, and validate inputs",
+          "done": true
+        },
+        {
+          "text": "Confirm zero horizontal overflow at 1440x900 and smaller laptops",
+          "done": true
+        }
+      ],
+      "status": "done",
+      "type": "Documentation",
+      "notes": "Used as the baseline checklist for Build–Measure–Learn iteration.",
+      "blocker": null,
+      "priority": "Low",
+      "execution": {
+        "state": "Complete",
+        "agentId": "codex"
+      },
+      "test_result": "10/10 passing",
+      "position": 9,
+      "created_at": "2026-12-25T00:00:00.000Z",
+      "updated_at": "2026-12-30T00:00:00.000Z"
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000010",
+      "project_id": "proj_agent_runner",
+      "batch_id": null,
+      "number": 1,
+      "title": "Sandboxed Git Worktree Isolation",
+      "description": "Run each coding agent task in an isolated temporary git worktree so concurrent tickets never collide.",
+      "acceptance_criteria": [
+        {
+          "text": "Create worktree per ticket branch on Start Task",
+          "done": true
+        },
+        {
+          "text": "Clean up worktree after ticket verification",
+          "done": false
+        }
+      ],
+      "status": "in_progress",
+      "type": "Feature",
+      "notes": "Worktree creation implemented in runner/worktree.ts.",
+      "blocker": null,
+      "priority": "Medium",
+      "execution": {
+        "state": "Running",
+        "agentId": "codex"
+      },
+      "test_result": "Passing (12/12)",
+      "position": 1,
+      "created_at": "2026-12-28T00:00:00.000Z",
+      "updated_at": "2026-12-31T00:00:00.000Z"
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000011",
+      "project_id": "proj_agent_runner",
+      "batch_id": null,
+      "number": 2,
+      "title": "Stream Agent Logs to Workspace",
+      "description": "Stream stdout/stderr lines from connected coding agents into the ticket progress notes.",
+      "acceptance_criteria": [
+        {
+          "text": "Buffer log lines and flush every 500ms",
+          "done": false
+        }
+      ],
+      "status": "todo",
+      "type": "Feature",
+      "notes": "",
+      "blocker": null,
+      "priority": "Medium",
+      "execution": {
+        "state": "Idle",
+        "agentId": null
+      },
+      "test_result": "Not run",
+      "position": 2,
+      "created_at": "2026-12-29T00:00:00.000Z",
+      "updated_at": "2026-12-30T00:00:00.000Z"
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000012",
+      "project_id": "proj_agent_runner",
+      "batch_id": null,
+      "number": 3,
+      "title": "Timeout & Graceful Abort",
+      "description": "Send SIGTERM before SIGKILL when an agent run exceeds its configured execution timeout.",
+      "acceptance_criteria": [
+        {
+          "text": "Save partial progress notes before terminating",
+          "done": true
+        }
+      ],
+      "status": "done",
+      "type": "Improvement",
+      "notes": "Verified with simulated hung process test.",
+      "blocker": null,
+      "priority": "Medium",
+      "execution": {
+        "state": "Complete",
+        "agentId": "claude-code"
+      },
+      "test_result": "Passing (8/8)",
+      "position": 3,
+      "created_at": "2026-12-26T00:00:00.000Z",
+      "updated_at": "2026-12-30T00:00:00.000Z"
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000013",
+      "project_id": "proj_docs_site",
+      "batch_id": null,
+      "number": 1,
+      "title": "Quickstart Guide for ticketConfig",
+      "description": "Write a 5-minute quickstart covering GitHub repo connection, ticket folder setup, and agent pairing.",
+      "acceptance_criteria": [
+        {
+          "text": "Include sample Markdown ticket with YAML frontmatter",
+          "done": false
+        }
+      ],
+      "status": "todo",
+      "type": "Documentation",
+      "notes": "",
+      "blocker": null,
+      "priority": "Medium",
+      "execution": {
+        "state": "Idle",
+        "agentId": null
+      },
+      "test_result": "Not run",
+      "position": 1,
+      "created_at": "2026-12-27T00:00:00.000Z",
+      "updated_at": "2026-12-29T00:00:00.000Z"
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000014",
+      "project_id": "proj_docs_site",
+      "batch_id": null,
+      "number": 2,
+      "title": "Lifecycle Status Reference",
+      "description": "Document the four AI-native ticket statuses: To Do, In Progress, Done, and Closed.",
+      "acceptance_criteria": [
+        {
+          "text": "Publish status transition table",
+          "done": true
+        }
+      ],
+      "status": "closed",
+      "type": "Documentation",
+      "notes": "Merged to develop.",
+      "blocker": null,
+      "priority": "Medium",
+      "execution": {
+        "state": "Complete",
+        "agentId": "claude-code"
+      },
+      "test_result": "Passing",
+      "position": 2,
+      "created_at": "2026-12-24T00:00:00.000Z",
+      "updated_at": "2026-12-28T00:00:00.000Z"
+    }
+  ],
+  "activity_records": [
+    {
+      "id": "40000000-0000-4000-8000-000000000001",
+      "project_id": "proj_ticket",
+      "ticket_id": "30000000-0000-4000-8000-000000000001",
+      "action": "ticket.updated",
+      "text": "Started implementation of OAuth callback handler",
+      "created_at": "2026-12-30T19:20:00.000Z"
+    },
+    {
+      "id": "40000000-0000-4000-8000-000000000002",
+      "project_id": "proj_ticket",
+      "ticket_id": "30000000-0000-4000-8000-000000000001",
+      "action": "ticket.updated",
+      "text": "Added mock repository list fallback for offline testing",
+      "created_at": "2026-12-31T14:15:00.000Z"
+    },
+    {
+      "id": "40000000-0000-4000-8000-000000000003",
+      "project_id": "proj_ticket",
+      "ticket_id": "30000000-0000-4000-8000-000000000002",
+      "action": "ticket.updated",
+      "text": "Completed YAML frontmatter tokenizer",
+      "created_at": "2026-12-30T21:45:00.000Z"
+    },
+    {
+      "id": "40000000-0000-4000-8000-000000000004",
+      "project_id": "proj_ticket",
+      "ticket_id": "30000000-0000-4000-8000-000000000003",
+      "action": "ticket.updated",
+      "text": "Completed responsive board and toolbar layout",
+      "created_at": "2026-12-29T16:00:00.000Z"
+    },
+    {
+      "id": "40000000-0000-4000-8000-000000000005",
+      "project_id": "proj_ticket",
+      "ticket_id": "30000000-0000-4000-8000-000000000003",
+      "action": "ticket.updated",
+      "text": "Verified and closed (commit 8f3a12d)",
+      "created_at": "2026-12-30T15:30:00.000Z"
+    },
+    {
+      "id": "40000000-0000-4000-8000-000000000006",
+      "project_id": "proj_ticket",
+      "ticket_id": "30000000-0000-4000-8000-000000000005",
+      "action": "ticket.updated",
+      "text": "Implemented workspace and ticket-scoped assistant contexts",
+      "created_at": "2026-12-30T20:10:00.000Z"
+    },
+    {
+      "id": "40000000-0000-4000-8000-000000000007",
+      "project_id": "proj_ticket",
+      "ticket_id": "30000000-0000-4000-8000-000000000005",
+      "action": "ticket.updated",
+      "text": "Marked Done — ready for verification",
+      "created_at": "2026-12-31T13:40:00.000Z"
+    },
+    {
+      "id": "40000000-0000-4000-8000-000000000008",
+      "project_id": "proj_ticket",
+      "ticket_id": "30000000-0000-4000-8000-000000000007",
+      "action": "ticket.updated",
+      "text": "Flagged blocker: Missing dependency (00001 OAuth token refresh)",
+      "created_at": "2026-12-30T22:05:00.000Z"
+    },
+    {
+      "id": "40000000-0000-4000-8000-000000000009",
+      "project_id": "proj_ticket",
+      "ticket_id": "30000000-0000-4000-8000-000000000009",
+      "action": "ticket.updated",
+      "text": "Completed initial V0.1 verification checklist",
+      "created_at": "2026-12-30T23:00:00.000Z"
+    },
+    {
+      "id": "40000000-0000-4000-8000-000000000010",
+      "project_id": "proj_agent_runner",
+      "ticket_id": "30000000-0000-4000-8000-000000000010",
+      "action": "ticket.updated",
+      "text": "Codex started task execution",
+      "created_at": "2026-12-31T14:15:00.000Z"
+    },
+    {
+      "id": "40000000-0000-4000-8000-000000000011",
+      "project_id": "proj_agent_runner",
+      "ticket_id": "30000000-0000-4000-8000-000000000011",
+      "action": "ticket.updated",
+      "text": "Ticket created",
+      "created_at": "2026-12-29T19:10:00.000Z"
+    },
+    {
+      "id": "40000000-0000-4000-8000-000000000012",
+      "project_id": "proj_agent_runner",
+      "ticket_id": "30000000-0000-4000-8000-000000000012",
+      "action": "ticket.updated",
+      "text": "Claude Code completed implementation",
+      "created_at": "2026-12-30T21:40:00.000Z"
+    },
+    {
+      "id": "40000000-0000-4000-8000-000000000013",
+      "project_id": "proj_docs_site",
+      "ticket_id": "30000000-0000-4000-8000-000000000013",
+      "action": "ticket.updated",
+      "text": "Ticket created",
+      "created_at": "2026-12-27T16:00:00.000Z"
+    },
+    {
+      "id": "40000000-0000-4000-8000-000000000014",
+      "project_id": "proj_docs_site",
+      "ticket_id": "30000000-0000-4000-8000-000000000014",
+      "action": "ticket.updated",
+      "text": "Verified and closed",
+      "created_at": "2026-12-28T20:20:00.000Z"
+    }
+  ]
+}

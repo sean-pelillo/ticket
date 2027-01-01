@@ -1,15 +1,160 @@
 /* global window,document,navigator,structuredClone,HTMLElement */
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { initialState, selectors, ONBOARDING_STEPS } from "./model";
+import {
+  createBrowserAuth,
+  signIn as authSignIn,
+  signOut as authSignOut,
+  signUp as authSignUp,
+  onAuthStateChange,
+} from "./auth";
+import { loadRuntimeConfig, accessToken, apiRequest, ApiError } from "./api";
+import { mapWorkspace, statusToDb } from "./mappers";
 
-const date = () => new Date().toISOString().slice(0, 10);
-const stamp = () => new Date().toISOString().slice(0, 16).replace("T", " ");
 const route = () =>
   ["projects", "backlog"].includes(window.location.hash.slice(1))
     ? window.location.hash.slice(1)
     : "tickets";
+
+function defaultBatchId(project) {
+  if (!project || !project.batches.length) return "all";
+  const ordered = project.batches
+    .slice()
+    .sort((a, b) => (a.code || "").localeCompare(b.code || ""));
+  return (ordered.find((b) => b.status !== "completed") || ordered[0]).id;
+}
+
+function githubFromProject(project, previous) {
+  if (!project)
+    return {
+      ...previous,
+      authenticated: false,
+      connected: false,
+      repo: "",
+      branch: "main",
+      folder: "tickets/",
+      lastSynced: null,
+    };
+  const connected = Boolean(project.repo);
+  return {
+    ...previous,
+    authenticated: connected,
+    connected,
+    repo: project.repo,
+    branch: project.branch,
+    folder: project.folder,
+    lastSynced: project.lastSynced,
+  };
+}
+
+function accountFromUser(user) {
+  const metadata = user.user_metadata || {};
+  const firstName =
+    typeof metadata.first_name === "string" ? metadata.first_name : "";
+  const lastName =
+    typeof metadata.last_name === "string" ? metadata.last_name : "";
+  const name =
+    (typeof metadata.full_name === "string" && metadata.full_name) ||
+    [firstName, lastName].filter(Boolean).join(" ") ||
+    (user.email ? user.email.split("@")[0] : "");
+  return {
+    created: true,
+    loggedIn: true,
+    firstName,
+    lastName,
+    name,
+    email: user.email || "",
+  };
+}
+
+function friendlyAuthError(error) {
+  const message =
+    error && typeof error === "object" && "message" in error
+      ? String(error.message)
+      : "Authentication failed";
+  if (/invalid login credentials/i.test(message))
+    return "Email or password is incorrect.";
+  if (/email not confirmed/i.test(message))
+    return "Check your email and confirm your account before signing in.";
+  if (/already registered|already exists/i.test(message))
+    return "An account with this email already exists. Sign in instead.";
+  return message;
+}
+
+function requestError(error) {
+  if (error instanceof ApiError) {
+    if (error.status === 401) return "Session expired. Sign in again.";
+    if (error.message && error.message !== "Request failed")
+      return error.message;
+    if (error.status === 409)
+      return "That change conflicts with the current batch state.";
+    if (error.status === 404) return "That item no longer exists.";
+    if (error.status === 400) return "Check the form and try again.";
+    return "Request failed. Try again.";
+  }
+  if (error instanceof TypeError)
+    return "Unable to reach the server. Check your connection and try again.";
+  return error instanceof Error ? error.message : "Something went wrong.";
+}
+
+function hydrateState(prev, projects, preferredProjectId) {
+  const active =
+    projects.find(
+      (p) => p.id === (preferredProjectId || prev.activeProjectId),
+    ) ||
+    projects[0] ||
+    null;
+  if (!active) {
+    return {
+      ...prev,
+      projects,
+      activeProjectId: "",
+      activeTicketId: null,
+      tickets: [],
+      selectedBatchId: "",
+      activeView: "projects",
+      github: githubFromProject(null, prev.github),
+      loading: false,
+      refreshing: false,
+      backendError: "",
+    };
+  }
+  let selectedBatchId = prev.selectedBatchId;
+  if (!(
+    selectedBatchId === "all" ||
+    selectedBatchId === "unbatched" ||
+    active.batches.some((b) => b.id === selectedBatchId)
+  ))
+    selectedBatchId = defaultBatchId(active);
+  const activeTicketId = active.tickets.some(
+    (t) => t.id === prev.activeTicketId,
+  )
+    ? prev.activeTicketId
+    : null;
+  return {
+    ...prev,
+    projects,
+    activeProjectId: active.id,
+    activeTicketId,
+    tickets: active.tickets,
+    selectedBatchId,
+    github: githubFromProject(active, prev.github),
+    settings: { ...prev.settings, defaultFolder: active.folder },
+    loading: false,
+    refreshing: false,
+    backendError: "",
+  };
+}
+
 export function useWorkspace() {
-  const [s, set] = useState(() => ({ ...initialState(), activeView: route() }));
+  const [s, set] = useState(() => ({
+    ...initialState(),
+    activeView: route(),
+  }));
+  const clientRef = useRef(null);
+  const userRef = useRef(undefined);
+  const refreshingRef = useRef(false);
+
   function patch(values) {
     set((prev) => ({ ...prev, ...values }));
   }
@@ -21,9 +166,197 @@ export function useWorkspace() {
       return next;
     });
   }
+
+  async function fetchAndHydrate(preferredProjectId, quiet = false) {
+    const client = clientRef.current;
+    const requestedUser = userRef.current;
+    if (!client || !requestedUser) return null;
+    const token = await accessToken(client);
+    if (userRef.current !== requestedUser) return null;
+    if (!token) {
+      await expireSession();
+      return null;
+    }
+    try {
+      const payload = await apiRequest("/api/workspace", { token });
+      if (userRef.current !== requestedUser) return null;
+      const projects = mapWorkspace(payload);
+      set((prev) => hydrateState(prev, projects, preferredProjectId));
+      return projects;
+    } catch (error) {
+      if (userRef.current !== requestedUser) return null;
+      if (error instanceof ApiError && error.status === 401) {
+        await expireSession();
+        return null;
+      }
+      const message = requestError(error);
+      if (quiet) notify(message);
+      else
+        set((prev) => ({
+          ...prev,
+          loading: false,
+          refreshing: false,
+          backendError: message,
+        }));
+      return null;
+    }
+  }
+
+  async function refreshWorkspace(options = {}) {
+    if (refreshingRef.current || !clientRef.current || !userRef.current)
+      return null;
+    refreshingRef.current = true;
+    set((prev) => ({ ...prev, refreshing: true }));
+    try {
+      return await fetchAndHydrate(undefined, options.quiet !== false);
+    } finally {
+      refreshingRef.current = false;
+      set((prev) => ({ ...prev, refreshing: false }));
+    }
+  }
+
+  async function expireSession(message = "Session expired. Sign in again.") {
+    userRef.current = null;
+    try {
+      await clientRef.current?.auth.signOut({ scope: "local" });
+    } catch {
+      // The local session is cleared by the state reset below regardless.
+    }
+    set((prev) => ({
+      ...initialState(),
+      activeView: prev.activeView,
+      loading: false,
+      authReady: true,
+      notice: message,
+    }));
+  }
+
+  function applySession(session) {
+    const user = session?.user ?? null;
+    const id = user?.id ?? null;
+    if (id === userRef.current) {
+      if (user) set((prev) => ({ ...prev, account: accountFromUser(user) }));
+      return;
+    }
+    userRef.current = id;
+    if (!user) {
+      set((prev) => ({
+        ...initialState(),
+        activeView: prev.activeView,
+        loading: false,
+        authReady: true,
+      }));
+      return;
+    }
+    set((prev) => {
+      const fresh = initialState();
+      return {
+        ...fresh,
+        activeView: prev.activeView,
+        account: accountFromUser(user),
+        onboarding: {
+          ...fresh.onboarding,
+          steps: { ...fresh.onboarding.steps, account: true },
+        },
+        authReady: true,
+        loading: true,
+      };
+    });
+    void fetchAndHydrate(undefined, false);
+  }
+
+  useEffect(() => {
+    let active = true;
+    let subscription;
+    (async () => {
+      try {
+        const config = await loadRuntimeConfig();
+        if (!active) return;
+        const client = createBrowserAuth(
+          config.supabaseUrl,
+          config.supabasePublishableKey,
+        );
+        clientRef.current = client;
+        subscription = onAuthStateChange(client, (_event, session) => {
+          if (active) applySession(session);
+        });
+        const { data } = await client.auth.getSession();
+        if (active) applySession(data.session ?? null);
+      } catch (error) {
+        if (active)
+          set((prev) => ({
+            ...prev,
+            loading: false,
+            authReady: true,
+            backendError: requestError(error),
+          }));
+      }
+    })();
+    return () => {
+      active = false;
+      subscription?.unsubscribe();
+    };
+    // The client is created once for the lifetime of the workspace.
+  }, []);
+
+  useEffect(() => {
+    if (!s.account.loggedIn) return;
+    function refresh() {
+      if (document.visibilityState === "visible")
+        void refreshWorkspace({ quiet: true });
+    }
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    const timer = window.setInterval(refresh, 10000);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+      window.clearInterval(timer);
+    };
+  }, [s.account.loggedIn]);
+
+  async function accessTokenOrThrow() {
+    const client = clientRef.current;
+    if (!client) throw new ApiError(503, "Service is not configured");
+    const token = await accessToken(client);
+    if (!token) throw new ApiError(401, "Authentication required");
+    return token;
+  }
+
+  async function runCommandFor(projectId, action, data) {
+    const token = await accessTokenOrThrow();
+    return apiRequest(`/api/projects/${projectId}/commands`, {
+      method: "POST",
+      token,
+      body: { action, data },
+    });
+  }
+
+  async function handleError(error) {
+    if (error instanceof ApiError && error.status === 401) {
+      await expireSession();
+      return;
+    }
+    notify(requestError(error));
+  }
+
+  async function updateProject(projectId, changes, options = {}) {
+    try {
+      const token = await accessTokenOrThrow();
+      await apiRequest(`/api/projects/${projectId}`, {
+        method: "PATCH",
+        token,
+        body: changes,
+      });
+      return await fetchAndHydrate(options.preferredProjectId, true);
+    } catch (error) {
+      await handleError(error);
+      return null;
+    }
+  }
+
   const { project, batches, batch, list, label, lock, ...helpers } =
     selectors(s);
-  if (!project) throw new Error("Missing active project");
   const f = s.fields,
     g = s.github,
     t = s.tickets.find((x) => x.id === s.activeTicketId),
@@ -160,27 +493,16 @@ export function useWorkspace() {
   }
   function switchProject(id) {
     const p = s.projects.find((x) => x.id === id);
+    if (!p) return;
     patch({
       activeProjectId: id,
       activeTicketId: null,
       fields: {},
       tickets: p.tickets,
-      selectedBatchId: selectors({
-        ...s,
-        activeProjectId: id,
-        tickets: p.tickets,
-      }).getDefaultBatchIdForProject(),
+      selectedBatchId: defaultBatchId(p),
       expandedBatchIds: {},
       filters: { search: "" },
-      github: {
-        ...g,
-        authenticated: true,
-        connected: true,
-        repo: p.repo,
-        branch: p.branch,
-        folder: p.folder,
-        lastSynced: p.lastSynced,
-      },
+      github: githubFromProject(p, g),
       settings: { ...s.settings, defaultFolder: p.folder },
     });
     go("tickets");
@@ -199,36 +521,108 @@ export function useWorkspace() {
       assistant: false,
     });
   }
-  function editTicket(x, changes, text, index) {
+  function blockedByBatchReadOnly(batchId) {
+    const target = batches.find((b) => b.id === batchId);
+    return target?.status === "completed";
+  }
+  async function editTicket(x, changes, text, index) {
+    if (!project) return false;
+    const previousBatch = batches.find((b) => b.id === x.batchId);
+    const targetBatchId =
+      changes.batchId !== undefined ? changes.batchId : x.batchId;
+    const targetBatch = batches.find((b) => b.id === targetBatchId);
+    if (
+      previousBatch?.status === "completed" ||
+      targetBatch?.status === "completed"
+    ) {
+      notify("Completed batches are read-only.");
+      return false;
+    }
+    const targetStatus = changes.status ?? x.status;
     if (
       changes.status &&
       changes.status !== x.status &&
       changes.status !== "To Do" &&
-      lock(batches.find((b) => b.id === x.batchId)).locked
+      lock(targetBatch || previousBatch).locked
     ) {
       notify("Complete the previous batch first.");
       return false;
     }
-    if (changes.status === "Closed" && (changes.blocker ?? x.blocker)) {
+    const blocker = changes.blocker !== undefined ? changes.blocker : x.blocker;
+    if (changes.status === "Closed" && blocker) {
       notify("Resolve the blocker before closing.");
       return false;
     }
-    const time = stamp();
-    update((d) => {
-      const item = d.tickets.find((y) => y.id === x.id);
-      Object.assign(item, changes, { updated: date() });
-      item.activity.push({ text, time });
-      d.verified = false;
-      if (index !== undefined) {
-        const group = selectors(d).list.filter(
-          (y) => y !== item && y.status === item.status,
+    const data = { id: x.dbId, activity: text };
+    if ("status" in changes)
+      data.status = statusToDb[changes.status] || changes.status;
+    if ("batchId" in changes) data.batch_id = changes.batchId || null;
+    if ("acceptanceCriteria" in changes)
+      data.acceptance_criteria = changes.acceptanceCriteria;
+    if ("notes" in changes) data.notes = changes.notes ?? "";
+    if ("blocker" in changes) data.blocker = changes.blocker || null;
+    if ("type" in changes) data.type = changes.type;
+    if ("title" in changes) data.title = changes.title;
+    if ("description" in changes) data.description = changes.description;
+    if ("execution" in changes) data.execution = changes.execution ?? null;
+    if ("testResult" in changes) data.test_result = changes.testResult;
+    if ("priority" in changes) data.priority = changes.priority;
+
+    const moves = [];
+    if (index !== undefined) {
+      const targetItems = list
+        .filter((item) => item.id !== x.id && item.status === targetStatus)
+        .slice()
+        .sort(
+          (a, b) =>
+            (a.order ?? Number.MAX_SAFE_INTEGER) -
+              (b.order ?? Number.MAX_SAFE_INTEGER) || a.id.localeCompare(b.id),
         );
-        group.splice(index, 0, item);
-        group.forEach((y, i) => (y.order = i));
-        d.justDroppedTicketId = item.id;
+      targetItems.splice(index, 0, x);
+      data.position = index;
+      targetItems.forEach((item, i) => {
+        if (item.id !== x.id && item.order !== i)
+          moves.push({ id: item.dbId, position: i, silent: true });
+      });
+    }
+    try {
+      await runCommandFor(project.id, "ticket.update", data);
+      for (const move of moves)
+        await runCommandFor(project.id, "ticket.update", move);
+      let projects = await fetchAndHydrate(undefined, true);
+      if (targetStatus === "Closed" && targetBatchId) {
+        const current = projects?.find((p) => p.id === project.id);
+        const target = current?.batches.find((b) => b.id === targetBatchId);
+        const ticketItems =
+          current?.tickets.filter((item) => item.batchId === targetBatchId) ||
+          [];
+        if (
+          target &&
+          target.status !== "completed" &&
+          ticketItems.length &&
+          ticketItems.every((item) => item.status === "Closed")
+        ) {
+          try {
+            await runCommandFor(project.id, "batch.complete", {
+              id: targetBatchId,
+            });
+            projects = await fetchAndHydrate(undefined, true);
+          } catch (error) {
+            await handleError(error);
+          }
+        }
       }
-    });
-    return true;
+      patch({
+        verified: false,
+        ...(index !== undefined ? { justDroppedTicketId: x.id } : {}),
+      });
+      return Boolean(projects);
+    } catch (error) {
+      await handleError(error);
+      if (!(error instanceof ApiError && error.status === 401))
+        void fetchAndHydrate(undefined, true);
+      return false;
+    }
   }
   useEffect(() => {
     if (!s.justDroppedTicketId) return;
@@ -241,51 +635,67 @@ export function useWorkspace() {
   function create() {
     open("createTicketBackdrop", { fields: {}, criteria: [] });
   }
-  function saveTicket(edit) {
+  async function saveTicket(edit) {
+    if (!project) return;
     const prefix = edit ? "edit" : "create",
       title = f[prefix + "TitleInput"]?.trim(),
       description = f[prefix + "DescInput"]?.trim();
     if (!title || !description)
       return patch({ error: !title ? "Title" : "Desc" });
+    const selectedStatus = f[prefix + "StatusSelect"] || "To Do";
     const data = {
       title,
       description,
-      status: f[prefix + "StatusSelect"] || "To Do",
       type: f[prefix + "TypeSelect"] || "Feature",
+      status: selectedStatus,
       acceptanceCriteria: s.criteria,
     };
     if (edit) {
-      if (
-        editTicket(
-          t,
-          { ...data, notes: f.editNotesInput, blocker: f.editBlockerInput },
-          "Edited ticket",
-        )
-      )
-        patch({ editing: false });
+      if (!t) return;
+      const ok = await editTicket(
+        t,
+        {
+          ...data,
+          status: selectedStatus,
+          notes: f.editNotesInput,
+          blocker: f.editBlockerInput,
+        },
+        "Edited ticket",
+      );
+      if (ok) patch({ editing: false });
       return;
     }
-    if (data.status !== "To Do" && blocked)
+    if (selectedStatus !== "To Do" && blocked)
       return notify("Complete the previous batch first.");
-    const id = String(project.nextTicketNum).padStart(5, "0");
-    update((d) => {
-      d.projects.find((p) => p.id === d.activeProjectId).nextTicketNum++;
-      d.tickets.push({
-        ...data,
-        id,
-        batchId: batch?.id || null,
-        updated: date(),
-        created: date(),
-        notes: "",
-        activity: [{ text: "Ticket created", time: stamp() }],
+    if (batch?.status === "completed")
+      return notify("Completed batches are read-only.");
+    try {
+      const result = await runCommandFor(project.id, "ticket.create", {
+        title,
+        description,
+        type: data.type,
+        status: statusToDb[data.status] || data.status,
+        acceptance_criteria: data.acceptanceCriteria,
+        batch_id: batch?.id || null,
+        activity: "Ticket created",
       });
-      d.filters.search = "";
-    });
-    complete("ticket");
-    close();
-    notify("Created ticket " + id);
+      patch({ filters: { search: "" } });
+      await fetchAndHydrate(undefined, true);
+      complete("ticket");
+      close();
+      const number =
+        result && typeof result === "object" && "number" in result
+          ? result.number
+          : null;
+      notify(
+        "Created ticket " + (number ? String(number).padStart(5, "0") : title),
+      );
+    } catch (error) {
+      await handleError(error);
+    }
   }
   function startEdit() {
+    if (!t) return;
     patch({
       editing: true,
       menu: "",
@@ -316,50 +726,66 @@ export function useWorkspace() {
       },
     });
   }
-  const code = String(project.nextBatchNum).padStart(3, "0");
-  function saveBatch() {
-    const name = f.batchNameInput.trim(),
-      description = f.batchDescInput.trim();
+  const code = String(project?.nextBatchNum || 1).padStart(3, "0");
+  async function saveBatch() {
+    if (!project) return;
+    const name = f.batchNameInput?.trim(),
+      description = f.batchDescInput?.trim() || "";
     if (!name) return patch({ error: "batch" });
-    update((d) => {
-      const p = d.projects.find((x) => x.id === d.activeProjectId);
+    if (s.batchId && blockedByBatchReadOnly(s.batchId))
+      return notify("Completed batches are read-only.");
+    try {
       if (s.batchId)
-        Object.assign(
-          p.batches.find((x) => x.id === s.batchId),
-          { name, description },
-        );
-      else {
-        p.batches.push({ name, description, id: "batch_" + code, code });
-        p.nextBatchNum++;
-      }
-    });
-    close();
-    notify("Batch saved");
+        await runCommandFor(project.id, "batch.update", {
+          id: s.batchId,
+          name,
+          description,
+        });
+      else
+        await runCommandFor(project.id, "batch.create", {
+          name,
+          description,
+        });
+      await fetchAndHydrate(undefined, true);
+      close();
+      notify("Batch saved");
+    } catch (error) {
+      await handleError(error);
+    }
   }
   function remove(kind, id) {
     open("confirmModalBackdrop", { confirm: { kind, id } });
   }
-  function confirm() {
+  async function confirm() {
+    if (!s.confirm || !project) return;
     const { kind, id } = s.confirm;
-    update((d) => {
+    try {
       if (kind === "ticket") {
-        d.tickets.splice(
-          d.tickets.findIndex((x) => x.id === id),
-          1,
-        );
-        d.activeTicketId = null;
+        const item = s.tickets.find((x) => x.id === id);
+        if (!item) return;
+        await runCommandFor(project.id, "ticket.delete", { id: item.dbId });
+        await fetchAndHydrate(undefined, true);
+        set((prev) => ({
+          ...prev,
+          dialogs: [],
+          confirm: null,
+          activeTicketId: null,
+          notice: "Deleted ticket",
+        }));
       } else {
-        const p = d.projects.find((x) => x.id === s.activeProjectId);
-        p.batches = p.batches.filter((b) => b.id !== id);
-        d.tickets.forEach((x) => {
-          if (x.batchId === id) x.batchId = null;
-        });
-        if (d.selectedBatchId === id) d.selectedBatchId = "all";
+        await runCommandFor(project.id, "batch.delete", { id });
+        await fetchAndHydrate(undefined, true);
+        set((prev) => ({
+          ...prev,
+          ...(prev.selectedBatchId === id ? { selectedBatchId: "all" } : {}),
+          dialogs: [],
+          confirm: null,
+          notice: "Deleted batch",
+        }));
       }
-      d.dialogs = [];
-      d.confirm = null;
-      d.notice = "Deleted " + kind;
-    });
+    } catch (error) {
+      await handleError(error);
+    }
   }
   function configure(a) {
     patch({
@@ -402,61 +828,96 @@ export function useWorkspace() {
     if (enabled) complete("agent");
     notify(enabled ? "Agent connected (simulation)" : "Agent disconnected");
   }
-  function connectProject() {
+  async function connectProject() {
+    if (!s.account.loggedIn) return notify("Sign in to connect a project.");
     const repo = f.newProjRepoInput?.trim();
     if (
-      !/^[^/\s]+\/[^/\s]+$/.test(repo) ||
+      !/^[^/\s]+\/[^/\s]+$/.test(repo || "") ||
       s.projects.some((x) => x.repo === repo)
     )
       return patch({ error: "repo" });
-    const id = "project-" + Date.now();
-    update((d) =>
-      d.projects.push({
-        id,
-        repo,
-        name: repo.split("/")[1],
-        branch: f.newProjBranchInput || "main",
-        folder: f.newProjFolderInput || "tickets/",
-        tickets: [],
-        batches: [],
-        nextBatchNum: 1,
-        nextTicketNum: 1,
-        lastSynced: null,
-      }),
-    );
-    close();
-    notify("Connected " + repo);
+    const branch = f.newProjBranchInput?.trim() || "main";
+    const folderInput = f.newProjFolderInput?.trim() || "tickets/";
+    const folder = folderInput.endsWith("/") ? folderInput : folderInput + "/";
+    try {
+      const token = await accessTokenOrThrow();
+      const created = await apiRequest("/api/projects", {
+        method: "POST",
+        token,
+        body: { name: repo.split("/")[1], repo, branch, folder },
+      });
+      const createdId =
+        created && typeof created === "object" && "id" in created
+          ? created.id
+          : undefined;
+      await fetchAndHydrate(createdId, true);
+      close();
+      notify("Connected " + repo);
+    } catch (error) {
+      await handleError(error);
+    }
   }
-  function connectRepo(repo, branch, folder) {
+  async function connectRepo(repo, branch, folder) {
     const p = s.projects.find((x) => x.repo === repo);
-    if (!p) return notify("Select an available project.");
-    switchProject(p.id);
-    update((d) => {
-      Object.assign(d.github, {
+    if (!p) {
+      notify("Select an available project.");
+      return false;
+    }
+    const branchValue = String(branch || p.branch || "main");
+    const folderValue = String(folder || p.folder || "tickets/");
+    const projects = await updateProject(
+      p.id,
+      {
         repo,
-        branch,
-        folder,
-        authenticated: true,
-        connected: true,
-      });
-      Object.assign(
-        d.projects.find((x) => x.id === d.activeProjectId),
-        { branch, folder },
-      );
-    });
-    complete("repo");
+        branch: branchValue,
+        folder: folderValue.endsWith("/") ? folderValue : folderValue + "/",
+      },
+      { preferredProjectId: p.id },
+    );
+    if (projects) {
+      complete("repo");
+      notify("Repository connected");
+      return true;
+    }
+    return false;
   }
-  function sync() {
+  async function disconnectGithub() {
+    if (!project) return;
+    const projects = await updateProject(project.id, { repo: "" });
+    if (projects) notify("GitHub disconnected");
+  }
+  async function saveSettings(values) {
+    if (!project) return false;
+    const input = (values.defaultFolder || project.folder || "tickets/").trim();
+    const folder = input.endsWith("/") ? input : input + "/";
+    const projects = await updateProject(project.id, { folder });
+    if (!projects) return false;
+    set((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        defaultAgentId: values.defaultAgentId ?? prev.settings.defaultAgentId,
+      },
+    }));
+    notify("Settings saved");
+    return true;
+  }
+  async function saveFolder(folderInput) {
+    if (!project) return false;
+    const input = String(folderInput || "").trim();
+    if (!input) return false;
+    const folder = input.endsWith("/") ? input : input + "/";
+    const projects = await updateProject(project.id, { folder });
+    if (projects) complete("folder");
+    return Boolean(projects);
+  }
+  async function sync() {
+    if (!project) return;
     patch({ syncing: true });
-    window.setTimeout(() => {
-      update((d) => {
-        d.syncing = false;
-        const synced = stamp();
-        if (d.activeProjectId === project.id) d.github.lastSynced = synced;
-        d.projects.find((x) => x.id === project.id).lastSynced = synced;
-      });
-      notify("Sync complete (simulation)");
-    }, 650);
+    await updateProject(project.id, { lastSynced: new Date().toISOString() });
+    const projects = await refreshWorkspace({ quiet: true });
+    patch({ syncing: false });
+    if (projects) notify("Workspace refreshed");
   }
   const chatKey = s.activeProjectId + "/" + s.activeTicketId;
   function send(scoped, text) {
@@ -470,22 +931,23 @@ export function useWorkspace() {
     });
   }
   const prompt = t ? helpers.generateExecutionPrompt(t, s.executeMode) : "";
-  function run() {
+  async function run() {
+    if (!t || !project) return;
     const agent =
       agents.find((x) => x.id === f.executeAgentSelect) || agents[0];
     if (!agent || lock(batches.find((b) => b.id === t.batchId)).locked)
       return notify("Check agent and batch availability.");
-    if (
-      editTicket(
-        t,
-        {
-          status: "In Progress",
-          execution: { state: "Running", agentId: agent.id },
-        },
-        "Sent task to " + agent.name + " (simulation)",
-      )
-    )
-      notify("Task started (simulation)");
+    if (blockedByBatchReadOnly(t.batchId))
+      return notify("Completed batches are read-only.");
+    const ok = await editTicket(
+      t,
+      {
+        status: "In Progress",
+        execution: { state: "Running", agentId: agent.id },
+      },
+      "Sent task to " + agent.name + " (simulation)",
+    );
+    if (ok) notify("Task started (simulation)");
   }
   async function copy() {
     try {
@@ -502,14 +964,61 @@ export function useWorkspace() {
     patch({ step });
     if (step === "account") open("authModalBackdrop", { signup: true });
   }
-  function signIn(account) {
-    patch({ account: { ...account, loggedIn: true, created: true } });
-    complete("account");
-    close();
+  async function signIn(email, password) {
+    const client = clientRef.current;
+    if (!client) throw new Error("Authentication is not configured.");
+    try {
+      const data = await authSignIn(client, email, password);
+      if (data.session) applySession(data.session);
+      return { confirmed: true };
+    } catch (error) {
+      throw new Error(friendlyAuthError(error), { cause: error });
+    }
   }
-  function assign(x, batchId) {
-    editTicket(x, { batchId: batchId || null }, "Updated batch");
+  async function signUp(email, password, firstName, lastName) {
+    const client = clientRef.current;
+    if (!client) throw new Error("Authentication is not configured.");
+    try {
+      const data = await authSignUp(client, email, password, {
+        first_name: firstName,
+        last_name: lastName,
+        full_name: firstName + " " + lastName,
+      });
+      if (data.session) {
+        applySession(data.session);
+        return { confirmed: true };
+      }
+      return { confirmed: false, email };
+    } catch (error) {
+      throw new Error(friendlyAuthError(error), { cause: error });
+    }
+  }
+  async function signOut() {
+    try {
+      await authSignOut(clientRef.current);
+    } catch {
+      // Clear local state even if the provider cannot be reached.
+    }
+    userRef.current = null;
+    set((prev) => ({
+      ...initialState(),
+      activeView: prev.activeView,
+      loading: false,
+      authReady: true,
+      notice: "Signed out",
+    }));
+  }
+  function retry() {
+    window.location.reload();
+  }
+  async function assign(x, batchId) {
+    const ok = await editTicket(
+      x,
+      { batchId: batchId || null },
+      "Updated batch",
+    );
     patch({ menu: "" });
+    return ok;
   }
   const selected = s.projects.find((x) => x.id === s.projectId) || project;
   return {
@@ -556,6 +1065,7 @@ export function useWorkspace() {
     saveAgent,
     connectProject,
     connectRepo,
+    disconnectGithub,
     sync,
     send,
     chatKey,
@@ -565,7 +1075,13 @@ export function useWorkspace() {
     mode,
     setup,
     signIn,
+    signUp,
+    signOut,
     assign,
     selected,
+    saveSettings,
+    saveFolder,
+    refreshWorkspace,
+    retry,
   };
 }

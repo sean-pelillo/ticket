@@ -258,7 +258,7 @@ export function Tickets() {
       <div className="dashboard-header">
         <div className="dashboard-title-group">
           <h1 className="page-title" id="dashboardProjectTitle">
-            {project.name}
+            {project?.name || "No project"}
           </h1>
           <span
             className="sync-timestamp"
@@ -676,7 +676,7 @@ export function Projects() {
       <div className="projects-grid" id="projectsGrid">
         <ProjectsGrid
           items={s.projects}
-          current={project.id}
+          current={project?.id || ""}
           open={switchProject}
           detail={(projectId) => open("projectDetailBackdrop", { projectId })}
           connect={() => open("connectProjectBackdrop", { fields: {} })}

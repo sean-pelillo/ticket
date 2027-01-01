@@ -39,8 +39,8 @@ Outstanding work has been imported into the owner’s ticketConfig project. Star
 
 ## Batch 006 — Application functionality
 
-- B006-01 **Remaining:** connect project, batch, ticket, backlog and history workflows to persistent backend.
-- B006-02 **Remaining:** drag/drop, search, filters, criteria and feedback states; verify MCP changes appear in UI.
+- B006-01 **Done:** React authentication uses Supabase sessions; projects, batches, tickets, ordering, metadata and activity persist through authenticated Worker commands. The migration was applied to the linked Supabase project; see [Batch 006 notes](batch-006.md).
+- B006-02 **Done (local verification):** board moves, search and batch filters, acceptance criteria, loading/error/session-expiry feedback and MCP refresh all use persisted workspace data. Browser and PGlite checks pass; live production browser verification after deployment remains part of Batch 010.
 - **Dependency:** Batches 003–005.
 
 ## Batch 007 — GitHub integration

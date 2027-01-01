@@ -38,8 +38,18 @@ export async function signUp(
   client: SupabaseClient,
   email: string,
   password: string,
+  metadata?: { first_name?: string; last_name?: string; full_name?: string },
 ) {
-  const { data, error } = await client.auth.signUp({ email, password });
+  const { data, error } = await client.auth.signUp({
+    email,
+    password,
+    options: {
+      data: metadata,
+      ...(typeof window !== "undefined"
+        ? { emailRedirectTo: window.location.origin }
+        : {}),
+    },
+  });
   if (error) throw error;
   return data;
 }

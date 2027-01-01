@@ -14,6 +14,20 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY)
       return fail(503, "Service is not configured");
+    const path = new URL(request.url).pathname.split("/").filter(Boolean);
+    // The publishable key is designed for browser use. Serving it at runtime
+    // avoids rebuilding static assets for each environment.
+    if (
+      path.length === 2 &&
+      path[0] === "api" &&
+      path[1] === "config" &&
+      request.method === "GET"
+    ) {
+      return json({
+        supabaseUrl: env.SUPABASE_URL,
+        supabasePublishableKey: env.SUPABASE_PUBLISHABLE_KEY,
+      });
+    }
     const auth = /^Bearer\s+(\S+)$/i.exec(
       request.headers.get("authorization") ?? "",
     );
@@ -26,7 +40,6 @@ export default {
     const verified = await client.auth.getUser(auth[1]);
     if (verified.error || !verified.data.user)
       return fail(401, "Authentication required");
-    const path = new URL(request.url).pathname.split("/").filter(Boolean);
     if (path.length === 1 && path[0] === "mcp") {
       return handleMcp(request, (apiPath, method, body) => {
         const headers = new Headers({ authorization: `Bearer ${auth[1]}` });
@@ -41,9 +54,29 @@ export default {
         );
       });
     }
-    if (path[0] !== "api" || path[1] !== "projects")
-      return fail(404, "Not found");
+    if (path[0] !== "api") return fail(404, "Not found");
     try {
+      if (
+        path.length === 2 &&
+        path[1] === "workspace" &&
+        request.method === "GET"
+      ) {
+        const [projects, batches, tickets, activity] = await Promise.all([
+          client.from("projects").select("*").order("created_at"),
+          client.from("batches").select("*").order("number"),
+          client.from("tickets").select("*").order("number"),
+          client.from("activity_records").select("*").order("created_at"),
+        ]);
+        if (projects.error || batches.error || tickets.error || activity.error)
+          return fail(500, "Unable to load workspace");
+        return json({
+          projects: projects.data,
+          batches: batches.data,
+          tickets: tickets.data,
+          activity_records: activity.data,
+        });
+      }
+      if (path[1] !== "projects") return fail(404, "Not found");
       if (path.length === 2 && request.method === "GET") {
         const result = await client
           .from("projects")
@@ -61,9 +94,11 @@ export default {
           data.name.length > 200
         )
           return fail(400, "Invalid project name");
+        const metadata = readProjectMetadata(data);
+        if (metadata === null) return fail(400, "Invalid project details");
         const result = await client
           .from("projects")
-          .insert({ name: data.name.trim() })
+          .insert({ ...metadata, name: data.name.trim() })
           .select()
           .single();
         return result.error
@@ -83,15 +118,24 @@ export default {
       }
       if (path.length === 3 && request.method === "PATCH") {
         const data = await readBody(request);
-        if (
-          typeof data.name !== "string" ||
-          !data.name.trim() ||
-          data.name.length > 200
-        )
-          return fail(400, "Invalid project name");
+        const changes: Record<string, unknown> = {};
+        if ("name" in data) {
+          if (
+            typeof data.name !== "string" ||
+            !data.name.trim() ||
+            data.name.length > 200
+          )
+            return fail(400, "Invalid project name");
+          changes.name = data.name.trim();
+        }
+        const metadata = readProjectMetadata(data);
+        if (metadata === null) return fail(400, "Invalid project details");
+        Object.assign(changes, metadata);
+        if (!Object.keys(changes).length)
+          return fail(400, "Invalid project details");
         const result = await client
           .from("projects")
-          .update({ name: data.name.trim() })
+          .update(changes)
           .eq("id", id)
           .select()
           .maybeSingle();
@@ -177,4 +221,37 @@ async function readBody(request: Request): Promise<Record<string, unknown>> {
   if (!data || typeof data !== "object" || Array.isArray(data))
     throw new Error("Invalid body");
   return data as Record<string, unknown>;
+}
+
+function readProjectMetadata(
+  data: Record<string, unknown>,
+): Record<string, string | null> | null {
+  const changes: Record<string, string | null> = {};
+  if ("repo" in data) {
+    if (typeof data.repo !== "string") return null;
+    const repo = data.repo.trim();
+    if (repo && !/^[^/\s]+\/[^/\s]+$/.test(repo)) return null;
+    if (repo.length > 200) return null;
+    changes.repo = repo;
+  }
+  if ("branch" in data) {
+    if (typeof data.branch !== "string") return null;
+    const branch = data.branch.trim();
+    if (!branch || branch.length > 200 || /\s/.test(branch)) return null;
+    changes.branch = branch;
+  }
+  if ("folder" in data) {
+    if (typeof data.folder !== "string") return null;
+    const folder = data.folder.trim();
+    if (!folder || folder.length > 300) return null;
+    changes.folder = folder.endsWith("/") ? folder : folder + "/";
+  }
+  if ("lastSynced" in data) {
+    const value = data.lastSynced;
+    if (value === null) changes.last_synced = null;
+    else if (typeof value === "string" && !Number.isNaN(Date.parse(value)))
+      changes.last_synced = new Date(value).toISOString();
+    else return null;
+  }
+  return changes;
 }

@@ -18,14 +18,49 @@ import {
 import { CreateTicketDialog, TicketDetailDialog } from "./ticketDialogs";
 import "./prototype.css";
 function Shell() {
-  const { notify, s } = useApp();
+  const { notify, s, project, retry, signOut } = useApp();
+  if (!s.authReady || s.loading)
+    return (
+      <main className="dashboard-main" id="appLoading">
+        <div className="modal-body" role="status">
+          Loading workspace…
+        </div>
+      </main>
+    );
+  if (s.backendError && !s.projects.length)
+    return (
+      <main className="dashboard-main" id="appError">
+        <div className="info-banner" role="alert">
+          <span>{s.backendError}</span>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button type="button" className="btn btn-secondary" onClick={retry}>
+              Retry
+            </button>
+            {s.account.loggedIn && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => void signOut()}
+              >
+                Sign out
+              </button>
+            )}
+          </div>
+        </div>
+      </main>
+    );
+  if (!s.account.loggedIn) return <AuthDialog gate key="signin" />;
 
   return (
     <>
       <Header />
       <div className="workspace">
-        <Tickets />
-        <Backlog />
+        {project && (
+          <>
+            <Tickets />
+            <Backlog />
+          </>
+        )}
         <Projects />
         <Setup />
       </div>

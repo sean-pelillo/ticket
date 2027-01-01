@@ -2,7 +2,7 @@
 
 ticketConfig is a ticket management platform for developers working with AI coding agents. It gives people and agents a shared view of what needs to happen, what’s in progress, and what must be finished before the next round of work begins.
 
-**Status** — This repository contains the React preview of the [V0.2 prototype](./prototypes/v0.2.html). See the [launch checklist](./docs/mvp-launch.md). The workflow below describes the MVP goal. Live integrations are planned.
+**Status** — This repository contains the React application converted from the [V0.2 prototype](./prototypes/v0.2.html). Authentication and workspace persistence connect to Supabase and the Cloudflare Worker. GitHub, coding-agent and assistant integrations are still planned or simulated. See the [launch checklist](./docs/mvp-launch.md).
 
 ## How batches work
 
@@ -25,4 +25,4 @@ The longer-term goal is to support work across the full software development lif
 
 ## Development
 
-Install Node.js 22 or newer, then run `npm ci` and `npm run dev`. The current build uses sample data; it does not yet implement the planned integrations. Run `npm run check` for the local baseline. See the [Batch 001 audit](./docs/batch-001-audit.md) for deployment and credential checks, and the [development register](./docs/development-register.md) for the ten-batch execution plan and outstanding dependencies.
+Install Node.js 22 or newer, then run `npm ci` and `npm run dev`. The app loads Supabase runtime configuration from the Worker `/api/config` endpoint; use the deployed hostname or configure the Worker locally to sign in. Run `npm run check` for tests and `npm run check:ui` for Chrome parity/workflow checks. See the [Batch 001 audit](./docs/batch-001-audit.md) for deployment and credential checks, the [Batch 006 notes](./docs/batch-006.md) for persistence, and the [development register](./docs/development-register.md) for the ten-batch execution plan and outstanding dependencies.

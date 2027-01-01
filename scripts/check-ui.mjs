@@ -1,31 +1,58 @@
 /* global document, window */
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
 import { PNG } from "pngjs";
 import { preview } from "vite";
 import { pathToFileURL } from "node:url";
+import {
+  createMockBackend,
+  makeSession,
+  storageKey,
+} from "./lib/mock-backend.mjs";
+
+const fixture = JSON.parse(
+  await readFile("tests/fixtures/v0.2-workspace.json", "utf8"),
+);
 const browser = await chromium.launch({ channel: "chrome" });
 const errors = [];
 const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
 try {
   const url = server.resolvedUrls.local[0];
-  async function page(address) {
+  async function page(
+    address,
+    { signedIn = true, backend = createMockBackend(fixture) } = {},
+  ) {
     const p = await browser.newPage({
       reducedMotion: "reduce",
       viewport: { width: 1440, height: 900 },
     });
-    p.setDefaultTimeout(3000);
+    p.setDefaultTimeout(4000);
     p.on("pageerror", (e) => errors.push(e.message));
     p.on("console", (m) => {
       if (m.type() === "error") errors.push(m.text());
     });
+    if (address.startsWith("http")) {
+      await p.route("**/*", backend.routeHandler);
+      if (signedIn)
+        await p.addInitScript(
+          ({ key, session }) => {
+            if (!window.localStorage.getItem(key))
+              window.localStorage.setItem(key, JSON.stringify(session));
+          },
+          { key: storageKey, session: makeSession() },
+        );
+    }
     await p.goto(address);
-    return p;
+    return { p, backend };
   }
   const original = await page(pathToFileURL("prototypes/v0.2.html").href);
-  const app = await page(url);
+  const appResult = await page(url);
+  const app = appResult.p;
+  await app.locator(".ticket-card").first().waitFor();
   for (const width of [320, 375, 414, 768, 1024, 1440]) {
-    for (const p of [original, app])
+    for (const p of [original.p, app])
       await p.setViewportSize({ width, height: 900 });
     for (const selector of width === 1440
       ? [
@@ -37,7 +64,7 @@ try {
         ]
       : [""]) {
       const [a, b] = await Promise.all(
-        [original, app].map(async (p) => {
+        [original.p, app].map(async (p) => {
           if (selector) await p.locator(selector).first().click();
           await p.mouse.move(0, 0);
           return PNG.sync.read(await p.screenshot({ animations: "disabled" }))
@@ -62,7 +89,8 @@ try {
       assert.ok(different < width * 900 * 0.01);
     }
   }
-  const p = await page(url);
+  const { p, backend } = await page(url);
+  await p.locator(".ticket-card").first().waitFor();
   const click = (id) => p.click("#" + id);
   const fill = (id, text) => p.fill("#" + id, text);
   const esc = () => p.keyboard.press("Escape");
@@ -78,13 +106,38 @@ try {
   await card.dragTo(
     p.locator('[data-status-col="In Progress"] .board-column-header'),
   );
+  await p
+    .locator('[data-status-col="In Progress"] .ticket-card')
+    .filter({ hasText: "Test work" })
+    .waitFor();
   await card.click();
-  assert.equal(await p.inputValue("#detailStatusSelect"), "In Progress");
-  await p.locator("#detailAcList input").check();
+  await p.waitForFunction(
+    () =>
+      document.querySelector("#detailStatusSelect")?.value === "In Progress",
+  );
+  await p.locator("#detailAcList input").click();
+  await p.waitForFunction(
+    () => document.querySelector("#detailAcList input")?.checked === true,
+  );
   await click("detailEditBtn");
   await fill("editDescInput", "Updated description");
   await click("saveEditBtn");
-  assert.equal(await p.innerText("#detailDescVal"), "Updated description");
+  await p.locator("#detailViewBody").waitFor();
+  await p.waitForFunction(
+    () =>
+      document.querySelector("#detailDescVal")?.textContent ===
+      "Updated description",
+  );
+  await p.reload();
+  await p.locator(".ticket-card").first().waitFor();
+  await card.click();
+  await p.waitForFunction(
+    () =>
+      document.querySelector("#detailDescVal")?.textContent ===
+      "Updated description",
+  );
+  assert.equal(await p.inputValue("#detailStatusSelect"), "In Progress");
+  await p.locator("#detailActivityList").getByText("Edited ticket").waitFor();
   await click("detailMoreBtn");
   await click("toggleTicketAssistantBtn");
   await fill("ticketAssistantInput", "What is left?");
@@ -92,9 +145,14 @@ try {
   await p.locator("#ticketAssistantMessages .chat-msg.user").waitFor();
   await click("closeTicketAssistantBtn");
   await p.selectOption("#detailStatusSelect", "Done");
+  await p.locator("#detailVerifySection").waitFor();
   await click("verifyCommitCheck");
   await click("verifyCloseBtn");
+  await p.locator("#detailClosedSummary").waitFor();
   await click("reopenClosedBtn");
+  await p.waitForFunction(
+    () => document.querySelector("#detailStatusSelect")?.value === "To Do",
+  );
   await click("detailDeleteBtn");
   await click("confirmActionBtn");
   await card.waitFor({ state: "detached" });
@@ -107,6 +165,7 @@ try {
     .locator(".backlog-batch-option")
     .filter({ hasText: "Test batch" })
     .click();
+  await p.reload();
   const batch = p.locator(".batch-card").filter({ hasText: "Test batch" });
   await batch.locator("[data-toggle-batch]").click();
   await batch.locator(".backlog-ticket-row").waitFor();
@@ -123,28 +182,68 @@ try {
     .getByText("Open Project")
     .click();
   await p.getByRole("heading", { name: "test-project" }).waitFor();
-  await click("headerProfileBtn");
-  await p.click(".auth-switch-link");
-  await fill("authFirstName", "Demo");
-  await fill("authLastName", "User");
-  await fill("authSignupEmail", "demo@example.invalid");
-  await fill("authSignupPassword", "sample-password");
-  await fill("authConfirmPassword", "sample-password");
-  await click("authSignupBtn");
-  await click("authConfirmBtn");
   await click("openAgentsBtn");
   await p.click('[data-agent-action="codex"]');
   await click("agentTestConnBtn");
   await click("agentConnectSaveBtn");
   await esc();
   await click("openSettingsBtn");
+  await fill("settingsFolderInput", "custom/tickets/");
   await p.selectOption("#settingsDefaultAgentSelect", "codex");
   await click("saveSettingsBtn");
+  await p.locator("#settingsModalBackdrop").waitFor({ state: "detached" });
   await click("aiLauncherBtn");
   await fill("assistantInput", "Any blockers?");
   await submit("assistantForm");
   await p.locator("#assistantMessages .user").waitFor();
-  const guide = await page(url);
+  await p.reload();
+  await p.locator(".ticket-card").first().waitFor();
+  await click("navProjectsBtn");
+  await p
+    .locator(".project-card")
+    .filter({ hasText: "demo/test-project" })
+    .getByText("Open Project")
+    .click();
+  await p.getByRole("heading", { name: "test-project" }).waitFor();
+  await click("openSettingsBtn");
+  assert.equal(await p.inputValue("#settingsFolderInput"), "custom/tickets/");
+  await esc();
+  await click("navProjectsBtn");
+  await p
+    .locator(".project-card")
+    .filter({ hasText: "sean-pelillo/ticket" })
+    .getByText("Open Project")
+    .click();
+  await p
+    .locator("#dashboardProjectTitle")
+    .filter({ hasText: /^ticket$/ })
+    .waitFor();
+  // A backend/MCP write becomes visible after the UI refreshes.
+  backend.state.tickets.push({
+    id: randomUUID(),
+    project_id: "proj_ticket",
+    batch_id: "batch_001",
+    number: 41,
+    title: "MCP created ticket",
+    description: "Created outside the browser",
+    acceptance_criteria: [],
+    status: "todo",
+    type: "Feature",
+    notes: "",
+    blocker: null,
+    priority: "Medium",
+    execution: null,
+    test_result: "Not run",
+    position: 41,
+    created_at: "2027-01-01T12:30:00.000Z",
+    updated_at: "2027-01-01T12:30:00.000Z",
+  });
+  await click("syncBtn");
+  await p.getByText("MCP created ticket").waitFor();
+
+  const guideResult = await page(url);
+  const guide = guideResult.p;
+  await guide.locator(".ticket-card").first().waitFor();
   await guide.click('[data-onboarding-step="github"]');
   await guide.locator("#onboardingPaneBody button").click();
   await guide.getByText("Save repository", { exact: true }).click();
@@ -166,6 +265,59 @@ try {
   await guide.click("#navProjectsBtn");
   await guide.goBack();
   await guide.locator("#ticketsView").waitFor();
+
+  const authResult = await page(url, { signedIn: false });
+  const auth = authResult.p;
+  await auth.locator("#authLoginEmail").waitFor();
+  await auth.fill("#authLoginEmail", "demo@example.invalid");
+  await auth.fill("#authLoginPassword", "wrong-password");
+  await auth.click("#authLoginSubmitBtn");
+  await auth
+    .locator("#authError")
+    .getByText("Email or password is incorrect.")
+    .waitFor();
+  const expected = errors.indexOf(
+    "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+  );
+  if (expected >= 0) errors.splice(expected, 1);
+  await auth.click(".auth-switch-link");
+  await auth.fill("#authFirstName", "New");
+  await auth.fill("#authLastName", "User");
+  await auth.fill("#authSignupEmail", "new@example.invalid");
+  await auth.fill("#authSignupPassword", "sample-password");
+  await auth.fill("#authConfirmPassword", "sample-password");
+  await auth.click("#authSignupBtn");
+  await auth
+    .locator("#authConfirmMessage")
+    .getByText("new@example.invalid")
+    .waitFor();
+  await auth.click("#authConfirmBtn");
+  await auth.fill("#authLoginEmail", "new@example.invalid");
+  await auth.fill("#authLoginPassword", "sample-password");
+  await auth.click("#authLoginSubmitBtn");
+  await auth.locator("#dashboardProjectTitle").waitFor();
+  assert.ok(
+    !(await auth.evaluate(() => JSON.stringify(window.localStorage))).includes(
+      "sample-password",
+    ),
+    "passwords stay out of browser storage",
+  );
+  authResult.backend.expire();
+  await auth.click("#syncBtn");
+  await auth.locator("#authNotice").getByText("Session expired").waitFor();
+  const unauthorized = errors.indexOf(
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+  );
+  if (unauthorized >= 0) errors.splice(unauthorized, 1);
+  await auth.locator("#authLoginEmail").waitFor();
+  authResult.backend.expire(false);
+  await auth.fill("#authLoginEmail", "new@example.invalid");
+  await auth.fill("#authLoginPassword", "sample-password");
+  await auth.click("#authLoginSubmitBtn");
+  await auth.locator("#dashboardProjectTitle").waitFor();
+  await auth.click("#headerProfileBtn");
+  await auth.click("#authLogoutBtn");
+  await auth.locator("#authLoginEmail").waitFor();
   assert.deepEqual(errors, []);
   console.log("React workflows passed");
 } finally {

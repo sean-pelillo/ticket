@@ -374,7 +374,17 @@ export function Steps() {
   ));
 }
 export function Guide() {
-  const { s, g, patch, update, complete, open, connectRepo, create } = useApp();
+  const {
+    s,
+    g,
+    patch,
+    update,
+    complete,
+    open,
+    connectRepo,
+    create,
+    saveFolder,
+  } = useApp();
   switch (s.step) {
     case "github":
       return (
@@ -397,11 +407,15 @@ export function Guide() {
     case "repo":
       return g.authenticated ? (
         <form
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
             const values = new FormData(e.currentTarget);
-            connectRepo(values.get("repo"), values.get("branch"), g.folder);
-            patch({ step: "folder" });
+            const ok = await connectRepo(
+              String(values.get("repo") || ""),
+              String(values.get("branch") || ""),
+              g.folder,
+            );
+            if (ok) patch({ step: "folder" });
           }}
         >
           <label>
@@ -438,18 +452,19 @@ export function Guide() {
     case "folder":
       return (
         <form
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
             const folder = String(new FormData(e.currentTarget).get("folder"))
               .trim()
               .replace(/\/?$/, "/");
-            update((d) => {
-              d.github.folder = folder;
-              d.settings.defaultFolder = folder;
-              d.projects.find((p) => p.id === d.activeProjectId)!.folder =
-                folder;
-            });
-            complete("folder");
+            const ok = await saveFolder(folder);
+            if (ok) {
+              update((d) => {
+                d.github.folder = folder;
+                d.settings.defaultFolder = folder;
+              });
+              complete("folder");
+            }
           }}
         >
           <label>
@@ -545,14 +560,11 @@ function Password({ id, label }: { id: string; label: string }) {
   );
 }
 export function Account() {
-  const { s, signIn, connected, patch, close } = useApp();
+  const { s, signIn, signUp, signOut, connected, patch, close, notify } =
+    useApp();
   const [error, setError] = useState("");
-  const [pending, setPending] = useState<{
-    email: string;
-    name: string;
-    firstName: string;
-    lastName: string;
-  } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState("");
   if (connected)
     return (
       <>
@@ -562,9 +574,15 @@ export function Account() {
         <button
           className="btn btn-secondary"
           id="authLogoutBtn"
-          onClick={() => {
-            patch({ account: { ...s.account, loggedIn: false } });
-            close();
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              await signOut();
+              close();
+            } finally {
+              setBusy(false);
+            }
           }}
         >
           Sign out
@@ -574,36 +592,64 @@ export function Account() {
   if (pending)
     return (
       <>
-        <p>Confirm {pending.email} to finish creating your preview account.</p>
+        <p id="authConfirmMessage">
+          Check {pending} for a confirmation link, then sign in.
+        </p>
         <button
           className="btn btn-primary"
           id="authConfirmBtn"
-          onClick={() => signIn(pending)}
+          onClick={() => {
+            setPending("");
+            patch({ signup: false });
+          }}
         >
-          Confirm account
+          Go to sign in
         </button>
       </>
     );
   const signup = s.signup;
-  function submit(e: React.FormEvent<HTMLFormElement>) {
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    setError("");
     const fields = Object.fromEntries(new FormData(e.currentTarget)) as Record<
-        string,
-        string
-      >,
-      email = fields.email.trim();
-    if (!signup) return signIn({ email, name: email.split("@")[0] });
-    if (fields.authSignupPassword !== fields.authConfirmPassword)
-      return setError("Passwords must match.");
-    const firstName = fields.firstName.trim(),
-      lastName = fields.lastName.trim();
-    if (!firstName || !lastName) return setError("Enter both names.");
-    setPending({
-      email,
-      firstName,
-      lastName,
-      name: firstName + " " + lastName,
-    });
+      string,
+      string
+    >;
+    const email = fields.email.trim();
+    const password =
+      fields[signup ? "authSignupPassword" : "authLoginPassword"];
+    if (signup) {
+      if (fields.authSignupPassword !== fields.authConfirmPassword)
+        return setError("Passwords must match.");
+      if (password.length < 8)
+        return setError("Password must be at least 8 characters.");
+      const firstName = fields.firstName.trim();
+      const lastName = fields.lastName.trim();
+      if (!firstName || !lastName) return setError("Enter both names.");
+      setBusy(true);
+      try {
+        const result = await signUp(email, password, firstName, lastName);
+        if (result.confirmed) {
+          close();
+          notify("Account created");
+        } else setPending(email);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Sign up failed.");
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+    setBusy(true);
+    try {
+      await signIn(email, password);
+      close();
+      notify("Signed in");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Sign in failed.");
+    } finally {
+      setBusy(false);
+    }
   }
   return (
     <form
@@ -642,24 +688,36 @@ export function Account() {
         label={signup ? "Password (min 8 characters)" : "Password"}
       />
       {signup && <Password id="authConfirmPassword" label="Confirm password" />}
-      {error && <span role="alert">{error}</span>}
+      {error && (
+        <span role="alert" id="authError">
+          {error}
+        </span>
+      )}
       <button
         id={signup ? "authSignupBtn" : "authLoginSubmitBtn"}
         className="btn btn-primary auth-primary-btn"
+        disabled={busy}
       >
-        {signup ? "Create account" : "Sign in"}
+        {busy ? "Please wait…" : signup ? "Create account" : "Sign in"}
       </button>
       <div className="auth-switch-row">
         {signup ? "Already have an account?" : "Don't have an account?"}
         <button
           type="button"
           className="auth-switch-link"
-          onClick={() => patch({ signup: !signup })}
+          onClick={() => {
+            setError("");
+            patch({ signup: !signup });
+          }}
         >
           {signup ? "Sign in" : "Create account"}
         </button>
       </div>
-      <small>Preview only. Use sample credentials.</small>
+      <small>
+        {signup
+          ? "New accounts need email confirmation before signing in."
+          : "Use your ticketConfig account to continue."}
+      </small>
     </form>
   );
 }

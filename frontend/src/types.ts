@@ -3,22 +3,28 @@ export type Batch = {
   name: string;
   description: string;
   code: string;
+  number?: number;
+  status?: "open" | "locked" | "completed";
 };
 export type Ticket = {
   id: string;
+  dbId: string;
+  number: number;
   title: string;
   description: string;
   type: string;
   status: string;
   updated: string;
+  created?: string;
+  priority?: string;
   blocker?: string | null;
   batchId?: string | null;
-  execution?: { state: string; agentId: string } | null;
+  execution?: { state: string; agentId?: string | null } | null;
   acceptanceCriteria: { done: boolean; text: string }[];
   notes: string;
   activity: { time: string; text: string }[];
   testResult?: string;
-  order?: number;
+  order?: number | null;
 };
 export type Project = {
   id: string;
@@ -27,6 +33,7 @@ export type Project = {
   folder: string;
   branch: string;
   lastSynced: string | null;
+  lastSyncedIso?: string | null;
   tickets: Ticket[];
   batches: Batch[];
   nextTicketNum: number;

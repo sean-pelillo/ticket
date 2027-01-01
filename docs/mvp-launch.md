@@ -1,6 +1,6 @@
 # MVP launch checklist
 
-The React preview uses sample data. Changes reset on refresh. Use dummy details only. Live connections and account creation are pending.
+The React app uses Supabase authentication and persists workspace data through the backend Worker. GitHub, coding-agent connections and the AI assistant remain simulated until Batches 007–009. Live production smoke testing with a real account still requires an authenticated Cloudflare Access session.
 
 ## First project walkthrough (draft for launch)
 
@@ -13,8 +13,8 @@ The React preview uses sample data. Changes reset on refresh. Use dummy details 
 
 ## Release checks
 
-- [ ] Replace simulated sign-in with Supabase sessions. Verify session handling continues to keep passwords out of workspace state. Verify sign-out, session expiry and isolation between users.
-- [ ] Persist ticket edits, batch assignments and activity. Confirm reloads and project switches preserve changes.
+- [x] Replace simulated sign-in with Supabase sessions. Session handling keeps passwords out of workspace state and browser storage; sign-out, session expiry and two-user isolation are covered by browser and PGlite checks. Live production sign-in remains part of release validation.
+- [x] Persist ticket edits, batch assignments and activity. Reloads, project switches and external/MCP writes preserve and refresh changes in the local checks.
 - [ ] Verify GitHub installation, branch and folder selection, first sync and write-back against a test repository. Handle cancellation, missing permissions, conflicts and retries without duplicate tickets or lost edits.
 - [ ] Add approved Codex and Claude Code logos beside provider names throughout setup and agent selection. Verify small sizes, contrast and accessible text labels.
 - [ ] Give each provider a guided connection test. Show the active account and project, actionable errors, reconnect and disconnect. Verify a real task updates activity and survives refresh. Never report a running agent from demo data.

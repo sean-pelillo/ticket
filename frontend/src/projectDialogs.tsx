@@ -9,6 +9,7 @@ export function ProjectDetailDialog() {
     selected,
     statusClass,
   } = useApp();
+  if (!selected) return null;
 
   return (
     <div

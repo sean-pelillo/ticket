@@ -12,6 +12,7 @@ export function CreateTicketDialog() {
 
     field,
   } = useApp();
+  const nextTicketNum = project?.nextTicketNum ?? 1;
 
   return (
     <div
@@ -39,7 +40,7 @@ export function CreateTicketDialog() {
                 id="newTicketPreviewId"
                 style={{ fontFamily: "var(--font-mono)" }}
               >
-                {String(project.nextTicketNum).padStart(5, "0")}
+                {String(nextTicketNum).padStart(5, "0")}
               </span>
             </p>
           </div>
@@ -469,7 +470,7 @@ export function TicketDetailDialog() {
                 <div className="meta-item">
                   <span className="meta-label">Repository</span>
                   <span className="meta-value mono" id="detailRepoVal">
-                    {g.connected ? g.repo : "sean-pelillo/ticket (mock)"}
+                    {g.connected ? g.repo : "Not connected"}
                   </span>
                 </div>
                 <div className="meta-item">
