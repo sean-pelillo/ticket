@@ -1,6 +1,6 @@
 # MVP development register
 
-This repository register is the planning source until Batch 004 imports the remaining work into ticketConfig. Status means implemented and verified only where explicitly stated; prototype screens are simulated. Execute batches sequentially. IDs below are planning identifiers, not application-generated ticket numbers.
+Outstanding work has been imported into the owner’s ticketConfig project. Starting with Batch 005, manage development in ticketConfig; this register is a reference. Status means implemented and verified only where explicitly stated; prototype screens are simulated. Execute batches sequentially. IDs below are planning identifiers, not application-generated ticket numbers.
 
 ## Batch 001 — Development environment
 
@@ -26,10 +26,10 @@ This repository register is the planning source until Batch 004 imports the rema
 
 ## Batch 004 — MCP
 
-- B004-01 **Remaining:** authenticated remote MCP operations sharing backend permissions and rules.
-- B004-02 **Remaining:** connection documentation and real Codex or Claude Code validation.
-- B004-03 **Remaining:** import outstanding development tickets; manage subsequent batches in ticketConfig.
-- **Dependency:** accessible authenticated deployment and a real agent connection.
+- B004-01 **Done:** authenticated remote MCP operations share backend permissions and rules; live production commands and two-user isolation passed.
+- B004-02 **Done:** connection documented and a real Codex CLI session read the project and batches through the authenticated production endpoint.
+- B004-03 **Done:** imported and verified 16 outstanding planning tickets in matching batches 004–010; the Batch 004 tickets and batch were closed through MCP.
+- **Closed:** production MCP and real Codex connectivity passed; begin Batch 005 in ticketConfig.
 
 ## Batch 005 — Prototype conversion
 

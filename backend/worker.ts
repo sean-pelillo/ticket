@@ -1,3 +1,4 @@
+import { handleMcp } from "./mcp";
 import { commands, runCommand, userClient, type Command } from "../shared/core";
 
 interface Env {
@@ -26,6 +27,20 @@ export default {
     if (verified.error || !verified.data.user)
       return fail(401, "Authentication required");
     const path = new URL(request.url).pathname.split("/").filter(Boolean);
+    if (path.length === 1 && path[0] === "mcp") {
+      return handleMcp(request, (apiPath, method, body) => {
+        const headers = new Headers({ authorization: `Bearer ${auth[1]}` });
+        if (body !== undefined) headers.set("content-type", "application/json");
+        return this.fetch(
+          new Request(new URL(apiPath, request.url), {
+            method,
+            headers,
+            ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+          }),
+          env,
+        );
+      });
+    }
     if (path[0] !== "api" || path[1] !== "projects")
       return fail(404, "Not found");
     try {
