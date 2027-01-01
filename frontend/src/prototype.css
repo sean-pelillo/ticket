@@ -3151,3 +3151,38 @@ body.onboarding-pane-open .floating-dock {
 #root {
   display: contents;
 }
+
+/* Anchor tooltips at the outer edge of the toolbar. */
+#headerProfileBtn::after,
+#newTicketBtn::after {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+#brandLink::after,
+#dashboardSearchWrap::after {
+  left: 0;
+  transform: none;
+}
+@media (max-width: 640px) {
+  .batch-selector-popover {
+    max-width: calc(100vw - 100px);
+  }
+  .onboarding-pane {
+    max-width: 100vw;
+  }
+  body.onboarding-pane-open .floating-dock {
+    display: none;
+  }
+  .toolbar {
+    flex-wrap: wrap;
+  }
+  .toolbar-left {
+    flex-wrap: wrap;
+  }
+  .modal input,
+  .modal textarea,
+  .modal select {
+    font-size: 16px;
+  }
+}

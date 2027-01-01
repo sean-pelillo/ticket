@@ -13,10 +13,11 @@ The React preview uses sample data. Changes reset on refresh. Use dummy details 
 
 ## Release checks
 
-- [ ] Replace simulated sign-in with Supabase sessions. Remove password retention from onboarding. Verify sign-out, session expiry and isolation between users.
+- [ ] Replace simulated sign-in with Supabase sessions. Verify session handling continues to keep passwords out of workspace state. Verify sign-out, session expiry and isolation between users.
 - [ ] Persist ticket edits, batch assignments and activity. Confirm reloads and project switches preserve changes.
 - [ ] Verify GitHub installation, branch and folder selection, first sync and write-back against a test repository. Handle cancellation, missing permissions, conflicts and retries without duplicate tickets or lost edits.
 - [ ] Add approved Codex and Claude Code logos beside provider names throughout setup and agent selection. Verify small sizes, contrast and accessible text labels.
 - [ ] Give each provider a guided connection test. Show the active account and project, actionable errors, reconnect and disconnect. Verify a real task updates activity and survives refresh. Never report a running agent from demo data.
 - [ ] Test the walkthrough with a first-time user. Support skipping optional steps, resuming setup and returning to the same ticket after authorization.
-- [ ] Finish React state migration for backlog, dialogs, onboarding and drag handling. Verify keyboard focus, mobile overflow and touch targets. Automate regression coverage for creating, editing, moving and deleting tickets.
+- [x] Move backlog, dialogs, onboarding and drag handling to React. Check creation, editing, moving and deletion with the browser suite.
+- [ ] Test screen readers, touch targets and the full setup flow on physical mobile devices. Verify error recovery against live integrations.

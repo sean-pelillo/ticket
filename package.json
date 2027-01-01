@@ -13,7 +13,8 @@
     "check": "npm run lint && npm run format:check && npm run typecheck && npm test",
     "check:integrations": "node scripts/check-integrations.mjs",
     "check:access": "node scripts/check-access.mjs",
-    "test:live-supabase": "node scripts/test-supabase-live.mjs"
+    "test:live-supabase": "node scripts/test-supabase-live.mjs",
+    "check:ui": "npm run build && node scripts/check-ui.mjs"
   },
   "repository": {
     "type": "git",
@@ -42,6 +43,8 @@
     "@vitejs/plugin-react": "^6.4.0",
     "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
+    "playwright-core": "^1.66.1",
+    "pngjs": "^7.0.0",
     "prettier": "^3.10.3",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.79.0",

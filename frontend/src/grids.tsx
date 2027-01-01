@@ -1,25 +1,31 @@
-import { Fragment } from "react";
-type Ticket = {
-  id: string;
-  title: string;
-  status: string;
-  description: string;
-  updated: string;
-  blocker?: string;
-  execution?: { state: string };
-};
+import type { Ticket, Project } from "./types";
+import { useState } from "react";
+
 function TicketCard({
   ticket: t,
   placed,
+  detail,
 }: {
   ticket: Ticket;
   placed: boolean;
+  detail: (id: string) => void;
 }) {
   const agent = t.execution?.state;
   return (
     <div
       className="ticket-card"
       data-ticket-id={t.id}
+      onClick={() => detail(t.id)}
+      onKeyDown={(e) => {
+        if (["Enter", " "].includes(e.key)) {
+          e.preventDefault();
+          detail(t.id);
+        }
+      }}
+      onDragStart={(e) => {
+        e.dataTransfer.setData("text/plain", t.id);
+        e.dataTransfer.effectAllowed = "move";
+      }}
       draggable
       role="button"
       tabIndex={0}
@@ -76,7 +82,8 @@ function TicketCard({
   );
 }
 export function Board({
-  revision,
+  detail,
+  move,
   list,
   dropped,
   search,
@@ -84,7 +91,8 @@ export function Board({
   clear,
   backlog,
 }: {
-  revision: number;
+  detail: (id: string) => void;
+  move: (t: Ticket, status: string, index: number) => void;
   list: Ticket[];
   dropped: string | null;
   search: boolean;
@@ -92,6 +100,10 @@ export function Board({
   clear: () => void;
   backlog: () => void;
 }) {
+  const [target, setTarget] = useState<{
+    status: string;
+    index: number;
+  } | null>(null);
   if (!list.length)
     return (
       <div className="empty-state">
@@ -119,13 +131,41 @@ export function Board({
       </div>
     );
   return (
-    <Fragment key={revision}>
+    <div style={{ display: "contents" }} onDragEnd={() => setTarget(null)}>
       {["To Do", "In Progress", "Done", "Closed"].map((status) => {
         const cards = list.filter((t) => t.status === status);
         return (
           <section
             key={status}
-            className="board-column"
+            className={
+              "board-column " + (target?.status === status ? "drag-over" : "")
+            }
+            onDragOver={(e) => {
+              e.preventDefault();
+              const index = Array.from(
+                e.currentTarget.querySelectorAll(".ticket-card"),
+              ).filter((el) => {
+                const rect = el.getBoundingClientRect();
+                return e.clientY > rect.top + rect.height / 2;
+              }).length;
+              setTarget({ status, index });
+            }}
+            onDragLeave={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node))
+                setTarget(null);
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              const t = list.find(
+                (x) => x.id === e.dataTransfer.getData("text/plain"),
+              );
+              setTarget(null);
+              if (t) {
+                const from = cards.indexOf(t);
+                const index = target?.index ?? cards.length;
+                move(t, status, index - Number(from >= 0 && from < index));
+              }
+            }}
             data-status-col={status}
             aria-label={status}
           >
@@ -135,27 +175,32 @@ export function Board({
             </div>
             <div className="board-column-cards">
               {cards.length ? (
-                cards.map((t) => (
-                  <TicketCard key={t.id} ticket={t} placed={t.id === dropped} />
+                cards.map((t, i) => (
+                  <div key={t.id} style={{ display: "contents" }}>
+                    {target?.status === status && target.index === i && (
+                      <div className="drop-indicator-line" />
+                    )}
+                    <TicketCard
+                      detail={detail}
+                      ticket={t}
+                      placed={t.id === dropped}
+                    />
+                  </div>
                 ))
               ) : (
                 <div className="board-column-empty">No tickets</div>
+              )}
+              {target?.status === status && target.index === cards.length && (
+                <div className="drop-indicator-line" />
               )}
             </div>
           </section>
         );
       })}
-    </Fragment>
+    </div>
   );
 }
-type Project = {
-  id: string;
-  name: string;
-  repo: string;
-  branch: string;
-  folder: string;
-  tickets: Ticket[];
-};
+
 export function ProjectsGrid({
   items,
   current,
