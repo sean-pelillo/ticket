@@ -22,7 +22,7 @@ This repository register is the planning source until Batch 004 imports the rema
 - B003-01 **Done:** Worker endpoints, validation, authorization and shared business logic; authenticated production API checks passed.
 - B003-02 **Implemented and tested:** atomic project-scoped numbering, backlog, statuses and acceptance criteria.
 - B003-03 **Implemented and tested:** batch locking/completion and concurrency; UI integration remains in Batch 006.
-- **Closed:** authenticated API verification passed through Cloudflare Access. Revoke the Access application tokens following a diagnostic token exposure.
+- **Closed:** authenticated API verification passed through Cloudflare Access. The owner confirmed Access application tokens were revoked following a diagnostic token exposure.
 
 ## Batch 004 — MCP
 
