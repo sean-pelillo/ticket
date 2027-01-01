@@ -1,7 +1,8 @@
+import { github, type GitHubEnv } from "./github";
 import { handleMcp } from "./mcp";
 import { commands, runCommand, userClient, type Command } from "../shared/core";
 
-interface Env {
+interface Env extends GitHubEnv {
   SUPABASE_URL: string;
   SUPABASE_PUBLISHABLE_KEY: string;
 }
@@ -28,6 +29,8 @@ export default {
         supabasePublishableKey: env.SUPABASE_PUBLISHABLE_KEY,
       });
     }
+    if (new URL(request.url).pathname === "/api/github/callback")
+      return github(request, env);
     const auth = /^Bearer\s+(\S+)$/i.exec(
       request.headers.get("authorization") ?? "",
     );
@@ -55,6 +58,8 @@ export default {
       });
     }
     if (path[0] !== "api") return fail(404, "Not found");
+    if (path[1] === "github")
+      return github(request, env, verified.data.user.id, client);
     try {
       if (
         path.length === 2 &&

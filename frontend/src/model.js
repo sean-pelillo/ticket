@@ -1,12 +1,14 @@
 export function initialState() {
   return {
+    syncPreview: null,
     activeView: "tickets",
     selectedBatchId: "",
     batchSearchQuery: "",
     activeProjectId: "",
     /** @type {Record<string,boolean>} */ expandedBatchIds: {},
     unbatchedCollapsed: false,
-    justDroppedTicketId: null,
+    /** @type {Record<string,{pending:boolean,batchId?:string|null,positions?:Record<string,number>,status?:string}>} */
+    moveFeedback: {},
     github: {
       authenticated: false,
       account: "",
@@ -19,7 +21,7 @@ export function initialState() {
     settings: {
       defaultFolder: "tickets/",
       defaultAgentId: "",
-      ticketFormat: "Markdown with YAML frontmatter",
+      ticketFormat: "Markdown with JSON metadata",
     },
     filters: {
       search: "",
@@ -142,20 +144,6 @@ export function selectors(state) {
     if (batch.status) return batch.status === "completed";
     const bt = state.tickets.filter((t) => t.batchId === batch.id);
     return bt.length > 0 && bt.every((t) => t.status === "Closed");
-  }
-
-  function getBatchLockInfo(batch) {
-    if (!batch) return { locked: false, blockingBatch: null };
-    const ordered = getProjectBatches()
-      .slice()
-      .sort((a, b) => (a.code || "").localeCompare(b.code || ""));
-    for (const prev of ordered) {
-      if (prev.id === batch.id) break;
-      if (!isBatchCompleted(prev)) {
-        return { locked: true, blockingBatch: prev };
-      }
-    }
-    return { locked: false, blockingBatch: null };
   }
 
   function getDefaultBatchIdForProject() {
@@ -475,7 +463,7 @@ Do not modify unrelated functionality.`;
     batch: getSelectedBatch(),
     list: getFilteredTickets(),
     label: formatBatchLabel,
-    lock: getBatchLockInfo,
+
     statusClass,
     generateExecutionPrompt,
     buildSimulatedAiResponse,

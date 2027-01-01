@@ -1,15 +1,18 @@
 import type { Ticket, Project } from "./types";
+import { MoveBadge } from "./MoveBadge";
+import { useApp } from "./context";
 import { useState } from "react";
 
 function TicketCard({
   ticket: t,
-  placed,
+
   detail,
 }: {
   ticket: Ticket;
-  placed: boolean;
+
   detail: (id: string) => void;
 }) {
+  const move = useApp().s.moveFeedback[t.dbId];
   const agent = t.execution?.state;
   return (
     <div
@@ -26,7 +29,7 @@ function TicketCard({
         e.dataTransfer.setData("text/plain", t.id);
         e.dataTransfer.effectAllowed = "move";
       }}
-      draggable
+      draggable={!move?.pending}
       role="button"
       tabIndex={0}
     >
@@ -35,25 +38,16 @@ function TicketCard({
         style={{ alignItems: "flex-start", gap: 8 }}
       >
         <h2 className="ticket-title" style={{ margin: 0, flex: 1 }}>
-          <span className="ticket-id" style={{ marginRight: 4 }}>
-            {t.id}
-          </span>
-          <span
-            style={{
-              color: "var(--text-subtle)",
-              fontWeight: 400,
-              marginRight: 4,
-            }}
-          >
-            |
+          <span className="ticket-reference">
+            <span className="ticket-id">{t.id}</span>
+            <span className="ticket-kind">{t.type}</span>
+            <span className="ticket-divider" aria-hidden="true">
+              |
+            </span>
           </span>
           {t.title}
         </h2>
-        {placed && (
-          <span className="drop-placement-badge" data-drop-badge={t.id}>
-            <span className="drop-spinner" />
-          </span>
-        )}
+        {move && <MoveBadge pending={move.pending} />}
       </div>
       <p className="ticket-desc">{t.description}</p>
       <div className="ticket-card-footer">
@@ -85,7 +79,7 @@ export function Board({
   detail,
   move,
   list,
-  dropped,
+
   search,
   batch,
   clear,
@@ -94,7 +88,7 @@ export function Board({
   detail: (id: string) => void;
   move: (t: Ticket, status: string, index: number) => void;
   list: Ticket[];
-  dropped: string | null;
+
   search: boolean;
   batch: string | null;
   clear: () => void;
@@ -180,11 +174,7 @@ export function Board({
                     {target?.status === status && target.index === i && (
                       <div className="drop-indicator-line" />
                     )}
-                    <TicketCard
-                      detail={detail}
-                      ticket={t}
-                      placed={t.id === dropped}
-                    />
+                    <TicketCard detail={detail} ticket={t} />
                   </div>
                 ))
               ) : (
@@ -206,13 +196,11 @@ export function ProjectsGrid({
   current,
   detail,
   open,
-  connect,
 }: {
   items: Project[];
   current: string;
   detail: (id: string) => void;
   open: (id: string) => void;
-  connect: () => void;
 }) {
   return (
     <>
@@ -266,26 +254,6 @@ export function ProjectsGrid({
           </div>
         </div>
       ))}
-      <button
-        className="project-card-connect"
-        id="connectNewProjectCardBtn"
-        onClick={connect}
-      >
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          aria-hidden="true"
-        >
-          <path d="M12 5v14" />
-          <path d="M5 12h14" />
-        </svg>
-        <span>Connect New Project</span>
-      </button>
     </>
   );
 }

@@ -1,6 +1,6 @@
 # MVP launch checklist
 
-The React app uses Supabase authentication and persists workspace data through the backend Worker. GitHub, coding-agent connections and the AI assistant remain simulated until Batches 007–009. Live production smoke testing with a real account still requires an authenticated Cloudflare Access session.
+The React app uses Supabase authentication and persists workspace data through the backend Worker. GitHub sync is deployed. Coding-agent connections and the AI assistant remain simulated. Live production smoke testing with a real account still requires an authenticated Cloudflare Access session.
 
 ## First project walkthrough (draft for launch)
 
@@ -8,7 +8,7 @@ The React app uses Supabase authentication and persists workspace data through t
 2. Choose **Connect GitHub**. Select the account that owns your repository. It can differ from your ticketConfig account. Grant access to the repository you want to use.
 3. Open **Projects** and choose **Connect New Project**. Confirm the repository, branch and folder containing your ticket files. Open the project.
 4. In **Backlog**, choose **New Batch** and give it a short name. Create a ticket with one clear acceptance criterion and assign it to the batch.
-5. In **Tickets**, select your batch. Choose **Sync** and check that your ticket appears. If the board is empty, clear search and check the selected batch, branch and folder before creating another ticket.
+5. In **Tickets**, select your batch. Choose **Sync**, review changes across the whole project, then choose **Apply sync**. If the board is empty, clear search and check the selected batch, branch and folder before creating another ticket.
 6. Optionally choose **Connect AI** and select Codex or Claude Code. Verify the project and review the access requested before starting a task. You can manage tickets without an agent.
 
 ## Release checks

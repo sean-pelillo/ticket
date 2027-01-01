@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import { Board, ProjectsGrid } from "./grids";
 import { useApp } from "./context";
 import { BatchOptions, Rows, Batches } from "./controls";
@@ -19,6 +20,26 @@ export function Header() {
           data-tooltip-pos="bottom"
           aria-label="ticketConfig Home"
         >
+          <svg
+            className="ticket-mark"
+            aria-hidden="true"
+            width="26"
+            height="26"
+            viewBox="0 0 26 26"
+            fill="none"
+          >
+            <path
+              fill="currentColor"
+              d="M2 6a2 2 0 0 1 2-2h18a2 2 0 0 1 2 2v4a3 3 0 1 0 0 6v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4a3 3 0 1 0 0-6Z"
+            />
+            <path
+              d="m8 13 3 3 7-7"
+              stroke="white"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
           <span className="brand-wordmark">
             <strong>ticket</strong>
             <span>Config</span>
@@ -239,12 +260,11 @@ export function Tickets() {
     sync,
 
     label,
-    selectBatch,
+
     create,
     patch,
     editTicket,
 
-    blocked,
     g,
     go,
   } = useApp();
@@ -274,7 +294,7 @@ export function Tickets() {
             type="button"
             className="btn btn-secondary"
             id="syncBtn"
-            onClick={sync}
+            onClick={() => sync(undefined)}
             disabled={s.syncing}
             data-tooltip="Sync tickets with GitHub"
           >
@@ -496,35 +516,10 @@ export function Tickets() {
         </div>
       </div>
 
-      <div
-        className="batch-lock-banner"
-        id="batchLockBanner"
-        style={{ display: blocked ? "flex" : "none" }}
-        role="status"
-      >
-        <span id="batchLockBannerText">
-          {blocked &&
-            label(batch) +
-              " cannot start until " +
-              label(blocked) +
-              " is completed."}
-        </span>
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
-          id="batchLockJumpBtn"
-          onClick={() => {
-            if (blocked) selectBatch(blocked.id);
-          }}
-        >
-          Open Previous Batch
-        </button>
-      </div>
-
       <div className="board-columns" id="ticketGrid">
         <Board
           list={list}
-          dropped={s.justDroppedTicketId}
+
           batch={label(batch)}
           search={!!s.filters.search}
           clear={() => patch({ filters: { search: "" }, searchOpen: false })}
@@ -652,8 +647,16 @@ export function Backlog() {
     </main>
   );
 }
+const desktop = window.matchMedia("(min-width: 1024px)");
+function watchDesktop(change: () => void) {
+  desktop.addEventListener("change", change);
+  return () => desktop.removeEventListener("change", change);
+}
 export function Projects() {
+  const wide = useSyncExternalStore(watchDesktop, () => desktop.matches);
+
   const { switchProject, s, project, open } = useApp();
+  const connect = () => open("connectProjectBackdrop", { fields: {} });
 
   return (
     <main
@@ -669,18 +672,56 @@ export function Projects() {
             id="projectsCountLabel"
             style={{ marginLeft: "0" }}
           >
-            {s.projects.length + " connected repositories"}
+            {!wide
+              ? s.projects.length + " connected repositories"
+              : s.projects.length === 1
+                ? "1 project"
+                : s.projects.length + " projects"}
           </span>
         </div>
+        {wide && (
+          <button
+            id="connectNewProjectCardBtn"
+            className="btn btn-primary"
+            onClick={connect}
+          >
+            + Connect New Project
+          </button>
+        )}
       </div>
+      {wide && !s.projects.length && (
+        <p className="empty-state">
+          Connect a GitHub repository to start tracking tickets.
+        </p>
+      )}
       <div className="projects-grid" id="projectsGrid">
         <ProjectsGrid
           items={s.projects}
           current={project?.id || ""}
           open={switchProject}
           detail={(projectId) => open("projectDetailBackdrop", { projectId })}
-          connect={() => open("connectProjectBackdrop", { fields: {} })}
         />
+        {!wide && (
+          <button
+            className="project-card-connect"
+            id="connectNewProjectCardBtn"
+            onClick={connect}
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Connect New Project
+          </button>
+        )}
       </div>
     </main>
   );

@@ -131,14 +131,13 @@ try {
     batch_id: nextBatch.data.id,
   });
   assert.ifError(later.error);
-  assert.ok(
+  assert.ifError(
     (
       await cmd(a, "ticket.update", {
         id: later.data.id,
         status: "in_progress",
       })
     ).error,
-    "later batch locked",
   );
   assert.ifError(
     (await cmd(a, "ticket.update", { id: ticket.data.id, status: "closed" }))

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 
-test("core commands enforce sequencing, locks, ownership and protected writes", async () => {
+test("core commands allow edits across batches while enforcing ownership and protected writes", async () => {
   const db = new PGlite();
   const a = "11111111-1111-4111-8111-111111111111";
   const b = "22222222-2222-4222-8222-222222222222";
@@ -18,6 +18,8 @@ test("core commands enforce sequencing, locks, ownership and protected writes", 
       "20261231230000_core_operations.sql",
       "20261231231000_batch_delete.sql",
       "20270101000000_batch_006_persistence.sql",
+      "20270101010000_github_sync.sql",
+      "20270101020000_editable_batches.sql",
     ]) {
       await db.exec(await readFile(`supabase/migrations/${name}`, "utf8"));
     }
@@ -47,9 +49,7 @@ test("core commands enforce sequencing, locks, ownership and protected writes", 
       batch_id: two.id,
     });
     assert.deepEqual([backlog.number, t.number, later.number], [1, 2, 3]);
-    await assert.rejects(
-      cmd("ticket.update", { id: later.id, status: "in_progress" }),
-    );
+    await cmd("ticket.update", { id: later.id, status: "in_progress" });
     await assert.rejects(cmd("batch.complete", { id: one.id }));
     await cmd("ticket.update", {
       id: t.id,
@@ -57,7 +57,33 @@ test("core commands enforce sequencing, locks, ownership and protected writes", 
       acceptance_criteria: [{ text: "test", done: true }],
     });
     await cmd("batch.complete", { id: one.id });
-    await assert.rejects(cmd("ticket.update", { id: t.id, status: "todo" }));
+    const status = async () =>
+      (await db.query("select status from batches where id=$1", [one.id]))
+        .rows[0].status;
+    assert.equal(
+      (await cmd("batch.update", { id: one.id, name: "Revised" })).name,
+      "Revised",
+    );
+    await cmd("assignment.create", { ticket_id: t.id, assignee: "dev" });
+    await cmd("assignment.delete", { ticket_id: t.id, assignee: "dev" });
+    await cmd("ticket.update", { id: t.id, title: "Updated" });
+    assert.equal(await status(), "completed");
+    await cmd("ticket.update", { id: t.id, status: "todo" });
+    assert.equal(await status(), "open");
+    await cmd("ticket.update", { id: t.id, status: "closed" });
+    await cmd("batch.complete", { id: one.id });
+    const extra = await cmd("ticket.create", {
+      title: "More",
+      batch_id: one.id,
+    });
+    assert.equal(await status(), "open");
+    await cmd("ticket.update", { id: extra.id, status: "closed" });
+    await cmd("batch.complete", { id: one.id });
+    await cmd("ticket.delete", { id: extra.id });
+    await cmd("ticket.update", { id: later.id, batch_id: one.id });
+    assert.equal(await status(), "open");
+    await cmd("ticket.update", { id: later.id, batch_id: two.id });
+    await cmd("batch.complete", { id: one.id });
     assert.equal(
       (await cmd("ticket.update", { id: later.id, status: "in_progress" }))
         .status,
@@ -73,8 +99,11 @@ test("core commands enforce sequencing, locks, ownership and protected writes", 
         .rows[0].batch_id,
       null,
     );
-    await assert.rejects(
-      db.query("select public.ticket_delete_batch($1,$2)", [p, one.id]),
+    await db.query("select public.ticket_delete_batch($1,$2)", [p, one.id]);
+    assert.equal(
+      (await db.query("select batch_id from tickets where id=$1", [t.id]))
+        .rows[0].batch_id,
+      null,
     );
     await assert.rejects(
       db.query(
@@ -149,7 +178,37 @@ test("core commands enforce sequencing, locks, ownership and protected writes", 
       )
     ).rows.map((row) => row.text);
     assert.deepEqual(activity, ["Created detailed ticket", "Refined details"]);
+    const snapshot = (
+      await db.query(
+        "select to_jsonb(p) as project,(select jsonb_object_agg(id,to_jsonb(t)) from tickets t where project_id=p.id) as versions from projects p where id=$1",
+        [p],
+      )
+    ).rows[0];
+    const apply = () =>
+      db.query("select apply_ticket_sync($1,$2,$3,$4)", [
+        snapshot.project,
+        snapshot.versions,
+        JSON.stringify([
+          { id: detailed.id, number: detailed.number, title: "From GitHub" },
+          { number: snapshot.project.next_ticket_number, title: "New import" },
+        ]),
+        { "00001.md": "hash" },
+      ]);
+    await apply();
+    assert.equal(
+      (await db.query("select title from tickets where id=$1", [detailed.id]))
+        .rows[0].title,
+      "From GitHub",
+    );
+    await assert.rejects(apply(), /Workspace changed/);
+    await db.query("update projects set branch='other' where id=$1", [p]);
+    assert.deepEqual(
+      (await db.query("select github_base from projects where id=$1", [p]))
+        .rows[0].github_base,
+      {},
+    );
     await db.exec(`select set_config('request.jwt.claim.sub','${b}',false)`);
+    await assert.rejects(apply(), /Workspace changed/);
     await assert.rejects(cmd("ticket.create", { title: "unauthorized" }));
   } finally {
     await db.close();

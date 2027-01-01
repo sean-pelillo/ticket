@@ -51,42 +51,94 @@ try {
   const appResult = await page(url);
   const app = appResult.p;
   await app.locator(".ticket-card").first().waitFor();
-  for (const width of [320, 375, 414, 768, 1024, 1440]) {
+  for (const width of [320, 375, 414, 768]) {
     for (const p of [original.p, app])
       await p.setViewportSize({ width, height: 900 });
-    for (const selector of width === 1440
-      ? [
-          "",
-          "#navBacklogBtn",
-          "#navProjectsBtn",
-          "#navDashboardBtn",
-          ".ticket-card",
-        ]
-      : [""]) {
-      const [a, b] = await Promise.all(
-        [original.p, app].map(async (p) => {
-          if (selector) await p.locator(selector).first().click();
-          await p.mouse.move(0, 0);
-          return PNG.sync.read(await p.screenshot({ animations: "disabled" }))
-            .data;
-        }),
-      );
-      assert.ok(
-        await app.evaluate(
-          () => document.body.scrollWidth <= window.innerWidth,
-        ),
-        "horizontal overflow at " + width,
-      );
-      let different = 0;
-      for (let i = 0; i < a.length; i += 4)
+    const [a, b] = await Promise.all(
+      [original.p, app].map(async (p) => {
+        await p.mouse.move(0, 0);
+        return PNG.sync.read(await p.screenshot({ animations: "disabled" }))
+          .data;
+      }),
+    );
+    assert.ok(
+      await app.evaluate(() => document.body.scrollWidth <= window.innerWidth),
+      "horizontal overflow at " + width,
+    );
+    let different = 0;
+    for (let i = 0; i < a.length; i += 4)
+      if (
+        Math.abs(a[i] - b[i]) > 10 ||
+        Math.abs(a[i + 1] - b[i + 1]) > 10 ||
+        Math.abs(a[i + 2] - b[i + 2]) > 10
+      )
+        different++;
+    console.log(width, "Board", different, "pixels differ");
+    assert.ok(different < width * 900 * 0.01);
+  }
+  for (const width of [1024, 1280, 1440, 1728, 1920]) {
+    await app.setViewportSize({ width, height: width === 1024 ? 768 : 900 });
+    for (const selector of [
+      "#navDashboardBtn",
+      ".ticket-card",
+      "#navBacklogBtn",
+      "#navProjectsBtn",
+      "#connectNewProjectCardBtn",
+    ]) {
+      await app.locator(selector).first().click();
+      const dialog =
+        selector === ".ticket-card" || selector === "#connectNewProjectCardBtn";
+      if (selector === "#connectNewProjectCardBtn")
+        await app
+          .locator("#newProjBranchInput option")
+          .first()
+          .waitFor({ state: "attached" });
+      if (selector === "#navDashboardBtn") {
+        await app.click("#aiLauncherBtn");
+        await app.locator("#aiFloatingCard.open").waitFor();
+        const board = await app.locator("#ticketGrid").boundingBox();
+        const assistant = await app.locator("#aiFloatingCard").boundingBox();
+        assert.ok(
+          board && assistant && board.x + board.width <= assistant.x,
+          "assistant covers board at " + width,
+        );
+        await app.click("#collapseFloatingAiBtn");
+        await app
+          .locator("#aiFloatingCard.open")
+          .waitFor({ state: "detached" });
+      }
+      const issues = await app.evaluate(() => {
+        const bad = [];
+        for (const el of document.querySelectorAll(
+          ".app-header,.dashboard-main,.modal-body,.board-column,.project-card,.batch-card,.onboarding-card,.ticket-card,.modal-footer,.gh-flow,button,input,select,textarea,h1,h2,code",
+        )) {
+          if (!el.getClientRects().length) continue;
+          if (window.getComputedStyle(el).fontFamily !== "Helvetica")
+            bad.push(el.className + " font");
+          if (
+            el.scrollWidth > el.clientWidth + 2 &&
+            !el.matches("button,input,textarea,select")
+          )
+            bad.push(el.className + " overflow");
+        }
+        const cols = [...document.querySelectorAll(".board-column")].filter(
+          (c) => c.getClientRects().length,
+        );
         if (
-          Math.abs(a[i] - b[i]) > 10 ||
-          Math.abs(a[i + 1] - b[i + 1]) > 10 ||
-          Math.abs(a[i + 2] - b[i + 2]) > 10
+          cols.length &&
+          new Set(cols.map((c) => c.getBoundingClientRect().top)).size > 1
         )
-          different++;
-      console.log(width, selector || "Board", different, "pixels differ");
-      assert.ok(different < width * 900 * 0.01);
+          bad.push("board wrapped");
+        if (document.body.scrollWidth > window.innerWidth)
+          bad.push("page overflow");
+        return bad;
+      });
+      assert.deepEqual(
+        issues,
+        [],
+        width + " " + selector + " " + issues.join(", "),
+      );
+      if (dialog) await app.keyboard.press("Escape");
     }
   }
   const { p, backend } = await page(url);
@@ -97,12 +149,33 @@ try {
   const submit = (id) => p.locator("#" + id + " [type=submit]").click();
   await click("onboardingCardToggle");
   await click("newTicketBtn");
+  assert.equal(await p.inputValue("#createBatchSelect"), "batch_001");
+  await p.selectOption("#createBatchSelect", { label: "Unassigned" });
+  await p.selectOption("#createBatchSelect", "batch_001");
+  await click("createTypeSelect");
+  await p.getByRole("menuitemradio", { name: "Bug" }).click();
+  await p.getByRole("button", { name: "Type legend" }).click();
+  assert.equal(await p.locator("dialog[open] tbody tr").count(), 5);
+  await esc();
   await fill("createTitleInput", "Test work");
   await fill("createDescInput", "Verify the workflow");
   await fill("createAcInput", "Check the board");
   await click("addCreateAcBtn");
   await submit("createTicketForm");
   const card = p.locator(".ticket-card").filter({ hasText: "Test work" });
+  // Hold the save to verify the drop doesn't wait for a network round trip.
+  let releaseMove;
+  const held = new Promise((resolve) => {
+    releaseMove = resolve;
+  });
+  await p.route(
+    "**/commands",
+    async (route) => {
+      await held;
+      await route.fallback();
+    },
+    { times: 1 },
+  );
   await card.dragTo(
     p.locator('[data-status-col="In Progress"] .board-column-header'),
   );
@@ -110,6 +183,9 @@ try {
     .locator('[data-status-col="In Progress"] .ticket-card')
     .filter({ hasText: "Test work" })
     .waitFor();
+  await card.locator(".drop-spinner").waitFor();
+  releaseMove();
+  await card.locator(".drop-check-circle svg").waitFor();
   await card.click();
   await p.waitForFunction(
     () =>
@@ -119,7 +195,22 @@ try {
   await p.waitForFunction(
     () => document.querySelector("#detailAcList input")?.checked === true,
   );
+  assert.equal(await p.locator("#detailTypeVal").innerText(), "Bug");
+  assert.equal(
+    await p
+      .locator("#detailBatchSelect")
+      .evaluate((el) => window.getComputedStyle(el).backgroundPosition),
+    "calc(100% - 12px) 50%",
+  );
   await click("detailEditBtn");
+  await p.getByRole("button", { name: "Type legend" }).click();
+  await p.getByRole("button", { name: "Close legend" }).click();
+  await click("editTypeSelect");
+  await p.waitForFunction(
+    () => document.activeElement?.getAttribute("role") === "menuitemradio",
+  );
+  await p.keyboard.press("ArrowDown");
+  await p.keyboard.press("Enter");
   await fill("editDescInput", "Updated description");
   await click("saveEditBtn");
   await p.locator("#detailViewBody").waitFor();
@@ -137,6 +228,7 @@ try {
       "Updated description",
   );
   assert.equal(await p.inputValue("#detailStatusSelect"), "In Progress");
+  assert.equal(await p.locator("#detailTypeVal").innerText(), "Improvement");
   await p.locator("#detailActivityList").getByText("Edited ticket").waitFor();
   await click("detailMoreBtn");
   await click("toggleTicketAssistantBtn");
@@ -165,6 +257,11 @@ try {
     .locator(".backlog-batch-option")
     .filter({ hasText: "Test batch" })
     .click();
+  await p
+    .locator(".batch-card")
+    .filter({ hasText: "Test batch" })
+    .locator(".drop-check-circle svg")
+    .waitFor();
   await p.reload();
   const batch = p.locator(".batch-card").filter({ hasText: "Test batch" });
   await batch.locator("[data-toggle-batch]").click();
@@ -174,7 +271,8 @@ try {
   await batch.waitFor({ state: "detached" });
   await click("navProjectsBtn");
   await click("connectNewProjectCardBtn");
-  await fill("newProjRepoInput", "demo/test-project");
+  await p.selectOption("#newProjRepoInput", "demo/test-project");
+  await p.selectOption("#newProjBranchInput", "feature/test");
   await submit("connectProjectForm");
   await p
     .locator(".project-card")
@@ -239,29 +337,43 @@ try {
     updated_at: "2027-01-01T12:30:00.000Z",
   });
   await click("syncBtn");
+  await p.getByRole("button", { name: "Apply sync" }).click();
   await p.getByText("MCP created ticket").waitFor();
 
   const guideResult = await page(url);
   const guide = guideResult.p;
   await guide.locator(".ticket-card").first().waitFor();
   await guide.click('[data-onboarding-step="github"]');
-  await guide.locator("#onboardingPaneBody button").click();
+
   await guide.getByText("Save repository", { exact: true }).click();
   await guide.getByText("Save folder", { exact: true }).click();
   await guide.getByText("Skip for now", { exact: true }).click();
   await guide.click("#closeOnboardingPaneBtn");
   await guide.click("#batchSelectorBtn");
   await guide.click('[data-batch-option="batch_002"]');
-  await guide.locator("#batchLockBanner").waitFor();
+
   await guide.locator(".ticket-card").first().click();
   await guide.selectOption("#detailStatusSelect", "In Progress");
-  await guide.getByText("Complete the previous batch first.").waitFor();
   await guide.keyboard.press("Escape");
-  await guide.click("#batchLockJumpBtn");
+  await guide
+    .locator('[data-status-col="In Progress"] .ticket-card')
+    .first()
+    .waitFor();
   await guide.click("#dashboardSearchToggleBtn");
   await guide.fill("#searchInput", "zero matching tickets");
   await guide.getByText("Clear search").click();
   await guide.locator(".ticket-card").first().waitFor();
+  await guide.click("#newTicketBtn");
+  await guide.selectOption("#createBatchSelect", { label: "Unassigned" });
+  await guide.fill("#createTitleInput", "Independent ticket");
+  await guide.fill("#createDescInput", "No batch");
+  await guide.click("#createTicketForm [type=submit]");
+  await guide
+    .locator(".ticket-card")
+    .filter({ hasText: "Independent ticket" })
+    .click();
+  assert.equal(await guide.inputValue("#detailBatchSelect"), "");
+  await guide.keyboard.press("Escape");
   await guide.click("#navProjectsBtn");
   await guide.goBack();
   await guide.locator("#ticketsView").waitFor();
@@ -278,7 +390,7 @@ try {
   await newUser.locator("#projectsView").waitFor();
   await newUser
     .locator("#projectsCountLabel")
-    .getByText("0 connected repositories")
+    .getByText("0 projects")
     .waitFor();
   assert.ok(
     await newUser

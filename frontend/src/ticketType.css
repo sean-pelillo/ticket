@@ -1,0 +1,109 @@
+select.select-control,
+.type-trigger.select-control {
+  appearance: none;
+  min-width: 0;
+  max-width: 100%;
+  padding-inline: 10px 36px;
+  text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23505b6c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 14px;
+  cursor: pointer;
+}
+.type-trigger {
+  text-align: left;
+  overflow: hidden;
+  white-space: nowrap;
+  width: 100%;
+}
+.type-trigger[aria-expanded="true"] {
+  box-shadow: 0 0 0 2px var(--border-focus);
+}
+.type-menu,
+.type-legend {
+  background: var(--bg-surface);
+  color: var(--text-body);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  font-family: var(--font-body);
+}
+.type-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 4px;
+  max-height: 42dvh;
+  overflow: auto;
+}
+.type-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  text-align: left;
+  width: 100%;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  min-height: 36px;
+  padding: 6px 8px;
+  font-size: 14px;
+}
+.type-menu button[aria-checked="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+  font-weight: 700;
+}
+.type-menu button:hover,
+.type-menu button:focus-visible {
+  background: var(--bg-hover);
+  outline-offset: -2px;
+}
+.type-legend-btn.btn {
+  color: var(--accent-hover);
+  margin-right: auto;
+  padding: 0 4px;
+}
+.type-legend {
+  width: min(520px, 94vw);
+  padding: 0;
+  margin: auto;
+  max-height: 90dvh;
+}
+.type-legend::backdrop {
+  background: rgb(16 18 20 / 32%);
+}
+.type-legend table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: left;
+}
+.type-legend :is(th, td) {
+  padding: 12px 16px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.type-legend thead {
+  background: var(--bg-canvas);
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.type-legend th:first-child {
+  width: 32%;
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 1024px) {
+  .type-menu:popover-open,
+  .type-legend[open] {
+    animation: surface-enter 180ms var(--ease-out);
+  }
+}
+@media (forced-colors: active) {
+  select.select-control {
+    appearance: auto;
+    background-image: none;
+  }
+}

@@ -118,6 +118,7 @@ export function Dock() {
                 type="text"
                 className="input-control"
                 id="assistantInput"
+                aria-label="Ask the AI assistant"
                 placeholder="Ask about batches, tickets, blockers..."
                 autoComplete="off"
               />

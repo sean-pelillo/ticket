@@ -1,3 +1,4 @@
+import { GitHubPicker } from "./GitHubPicker";
 import { useApp } from "./context";
 import { Agents, Account } from "./controls";
 export function GitHubDialog() {
@@ -7,17 +8,11 @@ export function GitHubDialog() {
 
     close,
 
-    notify,
     project,
-
     g,
     field,
     f,
-
-    connectRepo,
     disconnectGithub,
-    patch,
-    complete,
   } = useApp();
 
   return (
@@ -52,33 +47,7 @@ export function GitHubDialog() {
           </button>
         </div>
         <div className="modal-body">
-          <div className="info-banner" id="githubAuthBanner">
-            <div>
-              <strong id="githubAuthStatusText">
-                {g.authenticated ? "Authenticated" : "Not authenticated"}
-              </strong>
-              <div
-                style={{ fontSize: "12px", color: "var(--text-muted)" }}
-                id="githubAuthSubtext"
-              >
-                {g.authenticated
-                  ? g.account
-                  : "Sign in to connect a repository."}
-              </div>
-            </div>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              id="githubAuthBtn"
-              onClick={() => {
-                patch({ github: { ...g, authenticated: true } });
-                complete("github");
-              }}
-            >
-              {g.authenticated ? "Authenticated" : "Sign in with GitHub"}
-            </button>
-          </div>
-
+          <GitHubPicker />{" "}
           <div
             id="githubCurrentInfoSection"
             style={{
@@ -162,60 +131,6 @@ export function GitHubDialog() {
               </div>
             </div>
           </div>
-
-          <div
-            id="githubConnectFormSection"
-            style={{
-              display: !g.connected ? "flex" : "none",
-              flexDirection: "column",
-              gap: "12px",
-            }}
-          >
-            <div className="form-field">
-              <label className="field-label" htmlFor="githubRepoSelect">
-                Repository
-              </label>
-              <select
-                className="select-control"
-                id="githubRepoSelect"
-                {...field("githubRepoSelect", g.repo)}
-              >
-                {s.projects.map((p) => (
-                  <option key={p.id}>{p.repo}</option>
-                ))}
-              </select>
-            </div>
-
-            <div className="form-row">
-              <div className="form-field">
-                <label className="field-label" htmlFor="githubBranchSelect">
-                  Branch
-                </label>
-                <select
-                  className="select-control"
-                  id="githubBranchSelect"
-                  {...field("githubBranchSelect", g.branch)}
-                >
-                  <option value="main">main</option>
-                  <option value="develop">develop</option>
-                  <option value="feat/v0.1-prototype">
-                    feat/v0.1-prototype
-                  </option>
-                </select>
-              </div>
-              <div className="form-field">
-                <input
-                  type="text"
-                  className="input-control"
-                  id="githubFolderInput"
-                  {...field("githubFolderInput", g.folder)}
-
-                  placeholder="Ticket folder path"
-                  aria-label="Ticket folder path"
-                />
-              </div>
-            </div>
-          </div>
         </div>
         <div className="modal-footer">
           <button
@@ -240,22 +155,6 @@ export function GitHubDialog() {
             data-close="githubModalBackdrop"
           >
             Close
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            id="githubConnectConfirmBtn"
-            onClick={() => {
-              if (!g.authenticated) return notify("Sign in to GitHub first.");
-              connectRepo(
-                f.githubRepoSelect || g.repo,
-                f.githubBranchSelect || g.branch,
-                f.githubFolderInput || g.folder,
-              );
-            }}
-            style={{ display: !g.connected ? "flex" : "none" }}
-          >
-            Connect Repository
           </button>
         </div>
       </div>
@@ -347,6 +246,12 @@ export function AgentsDialog() {
           ></div>
 
           <div className="form-field">
+            <label
+              className="field-label desktop-field"
+              htmlFor="agentConfigName"
+            >
+              Agent name *
+            </label>
             <input
               type="text"
               className="input-control"
@@ -373,6 +278,12 @@ export function AgentsDialog() {
           </div>
 
           <div className="form-field">
+            <label
+              className="field-label desktop-field"
+              htmlFor="agentConfigCommand"
+            >
+              Local command
+            </label>
             <input
               type="text"
               className="input-control"
@@ -385,6 +296,12 @@ export function AgentsDialog() {
           </div>
 
           <div className="form-field">
+            <label
+              className="field-label desktop-field"
+              htmlFor="agentConfigDir"
+            >
+              Working directory
+            </label>
             <input
               type="text"
               className="input-control"
@@ -549,6 +466,12 @@ export function SettingsDialog() {
 
           <div className="form-row">
             <div className="form-field">
+              <label
+                className="field-label desktop-field"
+                htmlFor="settingsFolderInput"
+              >
+                Default ticket folder
+              </label>
               <input
                 type="text"
                 className="input-control"
@@ -560,6 +483,12 @@ export function SettingsDialog() {
               />
             </div>
             <div className="form-field">
+              <label
+                className="field-label desktop-field"
+                htmlFor="settingsDefaultAgentSelect"
+              >
+                Default coding agent
+              </label>
               <select
                 className="select-control"
                 id="settingsDefaultAgentSelect"
@@ -580,11 +509,17 @@ export function SettingsDialog() {
           </div>
 
           <div className="form-field">
+            <label
+              className="field-label desktop-field"
+              htmlFor="settingsTicketFormat"
+            >
+              Ticket format
+            </label>
             <input
               type="text"
               className="input-control"
               id="settingsTicketFormat"
-              defaultValue="Markdown with YAML frontmatter"
+              defaultValue="Markdown with JSON metadata"
               placeholder="Default ticket format"
               aria-label="Default ticket format"
               readOnly

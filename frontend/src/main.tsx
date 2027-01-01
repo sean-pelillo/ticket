@@ -1,3 +1,4 @@
+import { SyncDialog } from "./SyncDialog";
 import { createRoot } from "react-dom/client";
 import { useWorkspace } from "./useWorkspace";
 import { Workspace, useApp } from "./context";
@@ -17,6 +18,7 @@ import {
 } from "./projectDialogs";
 import { CreateTicketDialog, TicketDetailDialog } from "./ticketDialogs";
 import "./prototype.css";
+import "./desktop.css";
 function Shell() {
   const { notify, s, project, retry, signOut } = useApp();
   if (!s.authReady || s.loading)
@@ -57,7 +59,18 @@ function Shell() {
   return (
     <>
       <Header />
-      <div className="workspace">
+      <div
+        className="workspace"
+        data-rail={
+          s.step
+            ? undefined
+            : s.aiFloatingOpen
+              ? "assistant"
+              : !s.onboarding.collapsed && !s.onboarding.dismissed
+                ? "guide"
+                : undefined
+        }
+      >
         {project && (
           <>
             <Tickets />
@@ -70,6 +83,8 @@ function Shell() {
       <Dock />
       {s.dialogs.map((id) => {
         switch (id) {
+          case "syncDialog":
+            return <SyncDialog key={id} />;
           case "githubModalBackdrop":
             return <GitHubDialog key={id} />;
           case "createTicketBackdrop":

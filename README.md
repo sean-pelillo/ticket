@@ -6,12 +6,12 @@ ticketConfig is a ticket management platform for developers working with AI codi
 
 ## How batches work
 
-A ticket defines a task. A batch groups tickets that must be completed together. The board shows each ticket’s progress through development, while the batch sequence determines which work comes next.
+A ticket defines a task. A batch groups tickets that must be completed together. The board shows each ticket’s progress through development, while batch numbers suggest a working order.
 
 1. **Define the work.** A developer and an AI agent turn a goal into tickets with clear completion criteria.
 2. **Order the batches.** Group related tickets and put work that other tasks depend on first.
 3. **Work through the active batch.** People and agents can create, edit, and upload tickets throughout development. Independent tickets in the same batch can move forward in parallel.
-4. **Advance when every ticket is done.** If one ticket is blocked, the batch stays open. Once all tickets are complete, the next batch can begin.
+4. **Work in any batch.** Completed batches stay editable. Adding unfinished work or reopening a ticket reopens the batch. Deleting a batch keeps its tickets under Unbatched.
 
 For example, Batch 001 might cover a sign-in form, session handling, and authentication tests. Batch 002 might add a dashboard for signed-in users. The dashboard work waits until all three tickets in Batch 001 are complete.
 

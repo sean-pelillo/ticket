@@ -1,0 +1,82 @@
+.gh-flow {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  font-size: 14px;
+}
+.gh-flow .field-label {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  min-width: 0;
+}
+.gh-flow :is(input, select, button, a) {
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+}
+.gh-flow :is(input, select) {
+  width: 100%;
+  font-size: 16px;
+}
+.gh-flow :focus-visible {
+  outline: 3px solid #2463cc;
+  outline-offset: 2px;
+}
+.gh-flow p {
+  margin: 0;
+}
+.gh-summary {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  background: #f0f6ff;
+  border-left: 3px solid #306acc;
+  border-radius: 6px;
+  color: #394e6c;
+}
+.gh-summary strong {
+  font-size: 16px;
+  color: #152f54;
+}
+.gh-path {
+  color: #485971;
+  display: grid;
+  gap: 4px;
+}
+.gh-flow code {
+  font-size: 13px;
+  white-space: normal;
+}
+.gh-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 10px;
+}
+.gh-actions a {
+  display: inline-flex;
+  align-items: center;
+  color: #164eac;
+  margin-right: auto;
+  text-decoration: underline;
+}
+.gh-flow [role="alert"] {
+  background: #fff2ef;
+  color: #932e1a;
+  padding: 12px;
+  border-radius: 6px;
+}
+.gh-flow button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+#githubCurrentInfoSection {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+}

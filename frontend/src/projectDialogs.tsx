@@ -1,3 +1,4 @@
+import { GitHubPicker } from "./GitHubPicker";
 import { useApp } from "./context";
 export function ProjectDetailDialog() {
   const {
@@ -118,7 +119,7 @@ export function ProjectDetailDialog() {
   );
 }
 export function ConnectProjectDialog() {
-  const { s, close, field, connectProject } = useApp();
+  const { s, close } = useApp();
 
   return (
     <div
@@ -151,74 +152,9 @@ export function ConnectProjectDialog() {
             ✕
           </button>
         </div>
-        <form
-          id="connectProjectForm"
-          onSubmit={(e) => {
-            e.preventDefault();
-            connectProject();
-          }}
-          noValidate
-        >
-          <div className="modal-body">
-            <div className="form-field">
-              <input
-                type="text"
-                className="input-control"
-                id="newProjRepoInput"
-                {...field("newProjRepoInput")}
-                placeholder="GitHub Repository * (e.g., owner/repo)"
-                aria-label="GitHub Repository"
-                required
-              />
-              <span
-                className={
-                  "field-error " + (s.error === "repo" ? "visible" : "")
-                }
-                id="newProjRepoError"
-                role="alert"
-              >
-                Repository (owner/name) is required.
-              </span>
-            </div>
-            <div className="form-row">
-              <div className="form-field">
-                <input
-                  type="text"
-                  className="input-control"
-                  id="newProjBranchInput"
-                  {...field("newProjBranchInput", "main")}
-
-                  placeholder="Branch"
-                  aria-label="Branch"
-                />
-              </div>
-              <div className="form-field">
-                <input
-                  type="text"
-                  className="input-control"
-                  id="newProjFolderInput"
-                  {...field("newProjFolderInput", "tickets/")}
-
-                  placeholder="Ticket folder path"
-                  aria-label="Ticket folder path"
-                />
-              </div>
-            </div>
-          </div>
-          <div className="modal-footer">
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={close}
-              data-close="connectProjectBackdrop"
-            >
-              Cancel
-            </button>
-            <button type="submit" className="btn btn-primary">
-              Connect Project
-            </button>
-          </div>
-        </form>
+        <div className="modal-body">
+          <GitHubPicker newProject />
+        </div>
       </div>
     </div>
   );
@@ -284,6 +220,12 @@ export function BatchDialog() {
         >
           <div className="modal-body">
             <div className="form-field">
+              <label
+                className="field-label desktop-field"
+                htmlFor="batchNameInput"
+              >
+                Batch name *
+              </label>
               <input
                 type="text"
                 className="input-control"
@@ -304,6 +246,12 @@ export function BatchDialog() {
               </span>
             </div>
             <div className="form-field">
+              <label
+                className="field-label desktop-field"
+                htmlFor="batchDescInput"
+              >
+                Description
+              </label>
               <textarea
                 className="textarea-control"
                 id="batchDescInput"

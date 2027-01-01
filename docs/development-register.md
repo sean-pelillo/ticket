@@ -21,7 +21,7 @@ Outstanding work has been imported into the owner’s ticketConfig project. Star
 
 - B003-01 **Done:** Worker endpoints, validation, authorization and shared business logic; authenticated production API checks passed.
 - B003-02 **Implemented and tested:** atomic project-scoped numbering, backlog, statuses and acceptance criteria.
-- B003-03 **Implemented and tested:** batch locking/completion and concurrency; UI integration remains in Batch 006.
+- B003-03 **Implemented and tested:** batch completion and concurrency. The editable batches migration supersedes the original ordering and read-only rules.
 - **Closed:** authenticated API verification passed through Cloudflare Access. The owner confirmed Access application tokens were revoked following a diagnostic token exposure.
 
 ## Batch 004 — MCP
@@ -45,9 +45,12 @@ Outstanding work has been imported into the owner’s ticketConfig project. Star
 
 ## Batch 007 — GitHub integration
 
-- B007-01 **Remaining:** configure GitHub App with minimum permissions and secure installation flow.
-- B007-02 **Remaining:** repository connection, selection, disconnection and supported activity associations; test revocation.
-- **Dependency:** owner-controlled GitHub App configuration and credentials.
+- B007-01 **Done** — [GitHub App setup](batch-007.md), OAuth and selected repository installation verified in production.
+- B007-02 **In progress** — deployed the picker, preview, imports and write-back. Verified a no-change sync live. Live file round-trip, revocation and activity associations remain.
+
+## Batch 007a — Desktop design system
+
+- Desktop workspace, forms, dialogs and utility panels follow [DESIGN.md](../DESIGN.md). The desktop suite checks typography, overflow, the four-column board and assistant placement at five widths. Narrow boards retain the prototype comparison.
 
 ## Batch 008 — Cloudflare AI assistant
 

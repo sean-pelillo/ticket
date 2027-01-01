@@ -68,6 +68,34 @@ export function createMockBackend(fixture) {
       return forceUnauthorized
         ? json(route, 401, { error: "Authentication required" })
         : json(route, 200, state);
+    if (path[1] === "github" && path[2] === "sync")
+      return forceUnauthorized
+        ? json(route, 401, { error: "Session expired" })
+        : json(
+            route,
+            200,
+            route.request().postDataJSON().revision
+              ? { done: true }
+              : {
+                  revision: "test",
+                  push: ["00001.md"],
+                  pull: [],
+                  conflicts: [],
+                  repo: "demo/test-project",
+                  branch: "feature/test",
+                  folder: "tickets/",
+                },
+          );
+    if (path[1] === "github")
+      return json(route, 200, {
+        authorized: true,
+        install: "https://github.com/apps/demo/installations/new",
+        repos: [...state.projects, { repo: "demo/test-project" }].map((p) => ({
+          name: p.repo,
+          branch: "main",
+        })),
+        branches: ["main", "feature/test"],
+      });
     if (path[1] !== "projects") return json(route, 404, { error: "Not found" });
     if (path.length === 2 && method === "GET")
       return json(route, 200, state.projects);
@@ -139,10 +167,6 @@ export function createMockBackend(fixture) {
       if (action === "batch.update") {
         const batch = projectBatches.find((item) => item.id === data.id);
         if (!batch) return json(route, 404, { error: "Not found" });
-        if (batch.status === "completed")
-          return json(route, 409, {
-            error: "Operation conflicts with batch state",
-          });
         if (data.name !== undefined) batch.name = data.name;
         if (data.description !== undefined)
           batch.description = data.description;
@@ -152,14 +176,6 @@ export function createMockBackend(fixture) {
       if (action === "batch.complete") {
         const batch = projectBatches.find((item) => item.id === data.id);
         if (!batch) return json(route, 404, { error: "Not found" });
-        if (
-          projectBatches.some(
-            (item) => item.number < batch.number && item.status !== "completed",
-          )
-        )
-          return json(route, 409, {
-            error: "Operation conflicts with batch state",
-          });
         const items = projectTickets.filter(
           (ticket) => ticket.batch_id === batch.id,
         );
@@ -174,10 +190,6 @@ export function createMockBackend(fixture) {
       if (action === "batch.delete") {
         const index = projectBatches.findIndex((item) => item.id === data.id);
         if (index < 0) return json(route, 404, { error: "Not found" });
-        if (projectBatches[index].status === "completed")
-          return json(route, 409, {
-            error: "Operation conflicts with batch state",
-          });
         for (const ticket of projectTickets)
           if (ticket.batch_id === data.id) ticket.batch_id = null;
         state.batches.splice(state.batches.indexOf(projectBatches[index]), 1);
@@ -192,21 +204,7 @@ export function createMockBackend(fixture) {
           : null;
         if (data.batch_id && !batch)
           return json(route, 404, { error: "Not found" });
-        if (batch?.status === "completed")
-          return json(route, 409, {
-            error: "Operation conflicts with batch state",
-          });
-        if (
-          batch &&
-          data.status &&
-          data.status !== "todo" &&
-          projectBatches.some(
-            (item) => item.number < batch.number && item.status !== "completed",
-          )
-        )
-          return json(route, 409, {
-            error: "Operation conflicts with batch state",
-          });
+        if (batch && data.status !== "closed") batch.status = "open";
         const number = project.next_ticket_number;
         project.next_ticket_number += 1;
         ticketNumber = Math.max(ticketNumber, number);
@@ -238,24 +236,26 @@ export function createMockBackend(fixture) {
         );
         return json(route, 200, ticket);
       }
+      function reopen(id) {
+        const batch = projectBatches.find((b) => b.id === id);
+        const tickets = state.tickets.filter((t) => t.batch_id === id);
+        if (
+          batch &&
+          (!tickets.length || tickets.some((t) => t.status !== "closed"))
+        )
+          batch.status = "open";
+      }
       if (action === "ticket.update") {
         const ticket = projectTickets.find((item) => item.id === data.id);
         if (!ticket) return json(route, 404, { error: "Not found" });
-        const previousBatch = projectBatches.find(
-          (item) => item.id === ticket.batch_id,
-        );
+        const previousBatchId = ticket.batch_id;
         const targetBatchId =
           "batch_id" in data ? data.batch_id : ticket.batch_id;
         const targetBatch = projectBatches.find(
           (item) => item.id === targetBatchId,
         );
-        if (
-          previousBatch?.status === "completed" ||
-          targetBatch?.status === "completed"
-        )
-          return json(route, 409, {
-            error: "Operation conflicts with batch state",
-          });
+        if (targetBatchId && !targetBatch)
+          return json(route, 404, { error: "Not found" });
         if ("batch_id" in data) ticket.batch_id = data.batch_id || null;
         if ("title" in data) ticket.title = data.title;
         if ("description" in data) ticket.description = data.description;
@@ -270,6 +270,8 @@ export function createMockBackend(fixture) {
         if ("execution" in data) ticket.execution = data.execution ?? null;
         if ("test_result" in data) ticket.test_result = data.test_result;
         if ("position" in data) ticket.position = data.position;
+        reopen(previousBatchId);
+        reopen(targetBatchId);
         if (!data.silent) {
           ticket.updated_at = timestamp();
           activity(
@@ -285,14 +287,8 @@ export function createMockBackend(fixture) {
         const index = projectTickets.findIndex((item) => item.id === data.id);
         if (index < 0) return json(route, 404, { error: "Not found" });
         const ticket = projectTickets[index];
-        const batch = projectBatches.find(
-          (item) => item.id === ticket.batch_id,
-        );
-        if (batch?.status === "completed")
-          return json(route, 409, {
-            error: "Operation conflicts with batch state",
-          });
         state.tickets.splice(state.tickets.indexOf(ticket), 1);
+        reopen(ticket.batch_id);
         state.activity_records = state.activity_records.filter(
           (item) => item.ticket_id !== ticket.id,
         );

@@ -1,8 +1,11 @@
+import { TicketType, TypeLegend } from "./TicketType";
 import { useApp } from "./context";
 import { Criteria, Checks, Messages } from "./controls";
 export function CreateTicketDialog() {
   const {
     saveTicket,
+    batches,
+    label,
     s,
 
     close,
@@ -35,7 +38,7 @@ export function CreateTicketDialog() {
               Create Ticket
             </h2>
             <p className="modal-subtitle">
-              Mock ID:{" "}
+              Next ticket:{" "}
               <span
                 id="newTicketPreviewId"
                 style={{ fontFamily: "var(--font-mono)" }}
@@ -64,6 +67,12 @@ export function CreateTicketDialog() {
         >
           <div className="modal-body">
             <div className="form-field">
+              <label
+                className="field-label desktop-field"
+                htmlFor="createTitleInput"
+              >
+                Ticket title *
+              </label>
               <input
                 type="text"
                 className="input-control"
@@ -85,6 +94,12 @@ export function CreateTicketDialog() {
             </div>
 
             <div className="form-field">
+              <label
+                className="field-label desktop-field"
+                htmlFor="createDescInput"
+              >
+                Description *
+              </label>
               <textarea
                 className="textarea-control"
                 id="createDescInput"
@@ -104,6 +119,23 @@ export function CreateTicketDialog() {
               </span>
             </div>
 
+            <div className="form-field">
+              <label className="field-label" htmlFor="createBatchSelect">
+                Batch
+              </label>
+              <select
+                className="select-control"
+                id="createBatchSelect"
+                {...field("createBatchSelect")}
+              >
+                <option value="">Unassigned</option>
+                {batches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {label(b)}
+                  </option>
+                ))}
+              </select>
+            </div>
             <div
               style={{
                 display: "grid",
@@ -111,22 +143,7 @@ export function CreateTicketDialog() {
                 gap: "12px",
               }}
             >
-              <div className="form-field">
-                <label className="field-label" htmlFor="createTypeSelect">
-                  Ticket type
-                </label>
-                <select
-                  className="select-control"
-                  id="createTypeSelect"
-                  {...field("createTypeSelect", "Feature")}
-                >
-                  <option value="Feature">Feature</option>
-                  <option value="Bug">Bug</option>
-                  <option value="Improvement">Improvement</option>
-                  <option value="Technical Debt">Technical Debt</option>
-                  <option value="Documentation">Documentation</option>
-                </select>
-              </div>
+              <TicketType id="createTypeSelect" />
               <div className="form-field">
                 <label className="field-label" htmlFor="createStatusSelect">
                   Status
@@ -145,6 +162,12 @@ export function CreateTicketDialog() {
             </div>
 
             <div className="form-field">
+              <label
+                className="field-label desktop-field"
+                htmlFor="createAcInput"
+              >
+                Acceptance criteria
+              </label>
               <div style={{ display: "flex", gap: "8px" }}>
                 <input
                   type="text"
@@ -182,6 +205,7 @@ export function CreateTicketDialog() {
             </div>
           </div>
           <div className="modal-footer">
+            <TypeLegend />
             <button
               type="button"
               className="btn btn-secondary"
@@ -204,7 +228,6 @@ export function TicketDetailDialog() {
     agents,
 
     remove,
-    lock,
 
     saveTicket,
     s,
@@ -229,10 +252,6 @@ export function TicketDetailDialog() {
     run,
   } = useApp();
   if (!t) return null;
-  const ticketLock = lock(
-    batches.find((b) => b.id === t.batchId),
-  ).blockingBatch;
-
   return (
     <div
       className={
@@ -714,24 +733,10 @@ export function TicketDetailDialog() {
                 </div>
 
                 <div
-                  id="executeBatchLockedBox"
-                  className="info-banner"
-                  style={{
-                    display: ticketLock ? "flex" : "none",
-                    background: "#FFEBE6",
-                    borderColor: "#FFBDAD",
-                    color: "#BF2600",
-                  }}
-                >
-                  {ticketLock &&
-                    "Locked: Complete " + label(ticketLock) + " first."}
-                </div>
-
-                <div
                   id="executeNoAgentsBox"
                   className="info-banner"
                   style={{
-                    display: !ticketLock && !agents.length ? "flex" : "none",
+                    display: !agents.length ? "flex" : "none",
                   }}
                 >
                   <span>No coding agents connected.</span>
@@ -750,7 +755,7 @@ export function TicketDetailDialog() {
                 <div
                   id="executeControlsBox"
                   style={{
-                    display: !ticketLock && agents.length ? "flex" : "none",
+                    display: agents.length ? "flex" : "none",
                     flexDirection: "column",
                     gap: "10px",
                   }}
@@ -821,6 +826,12 @@ export function TicketDetailDialog() {
               style={{ display: s.editing ? "flex" : "none" }}
             >
               <div className="form-field">
+                <label
+                  className="field-label desktop-field"
+                  htmlFor="editTitleInput"
+                >
+                  Ticket title *
+                </label>
                 <input
                   type="text"
                   className="input-control"
@@ -831,6 +842,12 @@ export function TicketDetailDialog() {
                 />
               </div>
               <div className="form-field">
+                <label
+                  className="field-label desktop-field"
+                  htmlFor="editDescInput"
+                >
+                  Description *
+                </label>
                 <textarea
                   className="textarea-control"
                   id="editDescInput"
@@ -846,22 +863,7 @@ export function TicketDetailDialog() {
                   gap: "12px",
                 }}
               >
-                <div className="form-field">
-                  <label className="field-label" htmlFor="editTypeSelect">
-                    Type
-                  </label>
-                  <select
-                    className="select-control"
-                    id="editTypeSelect"
-                    {...field("editTypeSelect", "Feature")}
-                  >
-                    <option value="Feature">Feature</option>
-                    <option value="Bug">Bug</option>
-                    <option value="Improvement">Improvement</option>
-                    <option value="Technical Debt">Technical Debt</option>
-                    <option value="Documentation">Documentation</option>
-                  </select>
-                </div>
+                <TicketType id="editTypeSelect" />
                 <div className="form-field">
                   <label className="field-label" htmlFor="editStatusSelect">
                     Status
@@ -879,6 +881,12 @@ export function TicketDetailDialog() {
                 </div>
               </div>
               <div className="form-field">
+                <label
+                  className="field-label desktop-field"
+                  htmlFor="editBlockerInput"
+                >
+                  Blocker
+                </label>
                 <input
                   type="text"
                   className="input-control"
@@ -889,6 +897,12 @@ export function TicketDetailDialog() {
                 />
               </div>
               <div className="form-field">
+                <label
+                  className="field-label desktop-field"
+                  htmlFor="editNotesInput"
+                >
+                  Progress notes
+                </label>
                 <textarea
                   className="textarea-control"
                   id="editNotesInput"
@@ -899,6 +913,12 @@ export function TicketDetailDialog() {
                 ></textarea>
               </div>
               <div className="form-field">
+                <label
+                  className="field-label desktop-field"
+                  htmlFor="editAcInput"
+                >
+                  Acceptance criteria
+                </label>
                 <div style={{ display: "flex", gap: "8px" }}>
                   <input
                     type="text"
@@ -942,6 +962,7 @@ export function TicketDetailDialog() {
                   marginTop: "8px",
                 }}
               >
+                <TypeLegend />
                 <button
                   type="button"
                   className="btn btn-secondary"
@@ -1031,7 +1052,7 @@ export function TicketDetailDialog() {
                   Send
                 </button>
               </form>
-              <div className="assistant-footer">Powered by Groq</div>
+              <div className="assistant-footer">Simulated AI assistant</div>
             </div>
           </aside>
         </div>
