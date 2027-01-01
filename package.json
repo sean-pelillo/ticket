@@ -4,7 +4,7 @@
   "description": "ticketConfig is a ticket management platform for developers working with AI coding agents. It gives people and agents a shared view of what needs to happen, what’s in progress, and what must be finished before the next round of work begins.",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "node scripts/build.mjs",
+    "build": "vite build",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

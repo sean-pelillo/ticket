@@ -1,7 +1,8 @@
 import { defineConfig } from "vite";
 
-// Batch 001 deliberately ships the untouched prototype. React conversion is Batch 005.
+import react from "@vitejs/plugin-react";
 export default defineConfig({
+  plugins: [react()],
   publicDir: false,
-  build: { outDir: "public", emptyOutDir: true },
+  build: { cssMinify: false, outDir: "public", emptyOutDir: true },
 });

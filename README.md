@@ -2,7 +2,7 @@
 
 ticketConfig is a ticket management platform for developers working with AI coding agents. It gives people and agents a shared view of what needs to happen, what’s in progress, and what must be finished before the next round of work begins.
 
-**Status** — This repository contains the [V0.1 interactive prototype](./index.html). The workflow below describes the MVP goal. Live integrations are planned.
+**Status** — This repository contains the React preview of the [V0.2 prototype](./prototypes/v0.2.html). See the [launch checklist](./docs/mvp-launch.md). The workflow below describes the MVP goal. Live integrations are planned.
 
 ## How batches work
 
@@ -25,4 +25,4 @@ The longer-term goal is to support work across the full software development lif
 
 ## Development
 
-Install Node.js 22 or newer, then run `npm ci` and `npm run dev`. The current build preserves the prototype; it does not yet implement the planned integrations. Run `npm run check` for the local baseline. See the [Batch 001 audit](./docs/batch-001-audit.md) for deployment and credential checks, and the [development register](./docs/development-register.md) for the ten-batch execution plan and outstanding dependencies.
+Install Node.js 22 or newer, then run `npm ci` and `npm run dev`. The current build uses sample data; it does not yet implement the planned integrations. Run `npm run check` for the local baseline. See the [Batch 001 audit](./docs/batch-001-audit.md) for deployment and credential checks, and the [development register](./docs/development-register.md) for the ten-batch execution plan and outstanding dependencies.

@@ -33,9 +33,9 @@ Outstanding work has been imported into the owner’s ticketConfig project. Star
 
 ## Batch 005 — Prototype conversion
 
-- B005-01 **Done:** V0.1 prototype exists as `index.html`.
-- B005-02 **Remaining:** React/TypeScript/Vite conversion preserving design, interactions, accessibility and responsive behavior.
-- B005-03 **Remaining:** production build and visual regression against original.
+- B005-01 **Done:** V0.1 prototype is archived at commit 4de46a6 in `index.html`.
+- B005-02 **In progress:** See [frontend migration](../frontend/README.md). React/TypeScript/Vite conversion preserving design, interactions, accessibility and responsive behavior.
+- B005-03 **In progress:** Production build passes. Chrome comparison against Stitch V0.2 covered the board at 320, 375, 414, 768, 1024 and 1440 px and desktop backlog, projects and ticket detail. Small pixel differences remain. See [launch checks](mvp-launch.md).
 
 ## Batch 006 — Application functionality
 
