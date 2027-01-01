@@ -90,7 +90,7 @@ try {
         selector === ".ticket-card" || selector === "#connectNewProjectCardBtn";
       if (selector === "#connectNewProjectCardBtn")
         await app
-          .locator("#newProjBranchInput option")
+          .locator("#newProjBranchInputMenu [role=menuitemradio]")
           .first()
           .waitFor({ state: "attached" });
       if (selector === "#navDashboardBtn") {
@@ -147,11 +147,18 @@ try {
   const fill = (id, text) => p.fill("#" + id, text);
   const esc = () => p.keyboard.press("Escape");
   const submit = (id) => p.locator("#" + id + " [type=submit]").click();
+  const choose = async (page, id, value) => {
+    await page.click("#" + id);
+    await page.locator(`#${id}Menu [data-value="${value}"]`).click();
+  };
   await click("onboardingCardToggle");
   await click("newTicketBtn");
-  assert.equal(await p.inputValue("#createBatchSelect"), "batch_001");
-  await p.selectOption("#createBatchSelect", { label: "Unassigned" });
-  await p.selectOption("#createBatchSelect", "batch_001");
+  assert.equal(
+    await p.locator("#createBatchSelect").getAttribute("data-value"),
+    "batch_001",
+  );
+  await choose(p, "createBatchSelect", "");
+  await choose(p, "createBatchSelect", "batch_001");
   await click("createTypeSelect");
   await p.getByRole("menuitemradio", { name: "Bug" }).click();
   await p.getByRole("button", { name: "Type legend" }).click();
@@ -189,7 +196,9 @@ try {
   await card.click();
   await p.waitForFunction(
     () =>
-      document.querySelector("#detailStatusSelect")?.value === "In Progress",
+      document
+        .querySelector("#detailStatusSelect")
+        ?.getAttribute("data-value") === "In Progress",
   );
   await p.locator("#detailAcList input").click();
   await p.waitForFunction(
@@ -227,7 +236,10 @@ try {
       document.querySelector("#detailDescVal")?.textContent ===
       "Updated description",
   );
-  assert.equal(await p.inputValue("#detailStatusSelect"), "In Progress");
+  assert.equal(
+    await p.locator("#detailStatusSelect").getAttribute("data-value"),
+    "In Progress",
+  );
   assert.equal(await p.locator("#detailTypeVal").innerText(), "Improvement");
   await p.locator("#detailActivityList").getByText("Edited ticket").waitFor();
   await click("detailMoreBtn");
@@ -236,14 +248,17 @@ try {
   await submit("ticketAssistantForm");
   await p.locator("#ticketAssistantMessages .chat-msg.user").waitFor();
   await click("closeTicketAssistantBtn");
-  await p.selectOption("#detailStatusSelect", "Done");
+  await choose(p, "detailStatusSelect", "Done");
   await p.locator("#detailVerifySection").waitFor();
   await click("verifyCommitCheck");
   await click("verifyCloseBtn");
   await p.locator("#detailClosedSummary").waitFor();
   await click("reopenClosedBtn");
   await p.waitForFunction(
-    () => document.querySelector("#detailStatusSelect")?.value === "To Do",
+    () =>
+      document
+        .querySelector("#detailStatusSelect")
+        ?.getAttribute("data-value") === "To Do",
   );
   await click("detailDeleteBtn");
   await click("confirmActionBtn");
@@ -271,8 +286,8 @@ try {
   await batch.waitFor({ state: "detached" });
   await click("navProjectsBtn");
   await click("connectNewProjectCardBtn");
-  await p.selectOption("#newProjRepoInput", "demo/test-project");
-  await p.selectOption("#newProjBranchInput", "feature/test");
+  await choose(p, "newProjRepoInput", "demo/test-project");
+  await choose(p, "newProjBranchInput", "feature/test");
   await submit("connectProjectForm");
   await p
     .locator(".project-card")
@@ -287,7 +302,7 @@ try {
   await esc();
   await click("openSettingsBtn");
   await fill("settingsFolderInput", "custom/tickets/");
-  await p.selectOption("#settingsDefaultAgentSelect", "codex");
+  await choose(p, "settingsDefaultAgentSelect", "codex");
   await click("saveSettingsBtn");
   await p.locator("#settingsModalBackdrop").waitFor({ state: "detached" });
   await click("aiLauncherBtn");
@@ -353,7 +368,7 @@ try {
   await guide.click('[data-batch-option="batch_002"]');
 
   await guide.locator(".ticket-card").first().click();
-  await guide.selectOption("#detailStatusSelect", "In Progress");
+  await choose(guide, "detailStatusSelect", "In Progress");
   await guide.keyboard.press("Escape");
   await guide
     .locator('[data-status-col="In Progress"] .ticket-card')
@@ -364,7 +379,7 @@ try {
   await guide.getByText("Clear search").click();
   await guide.locator(".ticket-card").first().waitFor();
   await guide.click("#newTicketBtn");
-  await guide.selectOption("#createBatchSelect", { label: "Unassigned" });
+  await choose(guide, "createBatchSelect", "");
   await guide.fill("#createTitleInput", "Independent ticket");
   await guide.fill("#createDescInput", "No batch");
   await guide.click("#createTicketForm [type=submit]");
@@ -372,7 +387,10 @@ try {
     .locator(".ticket-card")
     .filter({ hasText: "Independent ticket" })
     .click();
-  assert.equal(await guide.inputValue("#detailBatchSelect"), "");
+  assert.equal(
+    await guide.locator("#detailBatchSelect").getAttribute("data-value"),
+    "",
+  );
   await guide.keyboard.press("Escape");
   await guide.click("#navProjectsBtn");
   await guide.goBack();

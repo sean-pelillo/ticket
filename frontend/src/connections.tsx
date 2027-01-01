@@ -1,4 +1,5 @@
 import { GitHubPicker } from "./GitHubPicker";
+import { Select } from "./Select";
 import { useApp } from "./context";
 import { Agents, Account } from "./controls";
 export function GitHubDialog() {
@@ -10,7 +11,7 @@ export function GitHubDialog() {
 
     project,
     g,
-    field,
+    selectField,
     f,
     disconnectGithub,
   } = useApp();
@@ -104,18 +105,18 @@ export function GitHubDialog() {
               <div
                 style={{ display: "flex", gap: "8px", alignItems: "center" }}
               >
-                <select
-                  className="select-control"
+                <Select
                   id="githubSwitchProjectSelect"
-                  {...field("githubSwitchProjectSelect", project?.id || "")}
+                  options={s.projects.map((p) => ({
+                    value: p.id,
+                    label: p.name,
+                  }))}
+                  {...selectField(
+                    "githubSwitchProjectSelect",
+                    project?.id || "",
+                  )}
                   style={{ flex: "1" }}
-                >
-                  {s.projects.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
+                />
                 <button
                   type="button"
                   className="btn btn-primary"
@@ -171,6 +172,7 @@ export function AgentsDialog() {
 
     f,
     field,
+    selectField,
     saveAgent,
     patch,
     configure,
@@ -266,15 +268,13 @@ export function AgentsDialog() {
             <label className="field-label" htmlFor="agentConfigMethod">
               Connection method
             </label>
-            <select
-              className="select-control"
+            <Select
               id="agentConfigMethod"
-              {...field("agentConfigMethod", "Local CLI")}
-            >
-              <option value="Local CLI">Local CLI</option>
-              <option value="MCP Server">MCP Server</option>
-              <option value="IDE Extension">IDE Extension</option>
-            </select>
+              options={["Local CLI", "MCP Server", "IDE Extension"].map(
+                (value) => ({ value, label: value }),
+              )}
+              {...selectField("agentConfigMethod", "Local CLI")}
+            />
           </div>
 
           <div className="form-field">
@@ -404,6 +404,7 @@ export function SettingsDialog() {
     open,
     g,
     field,
+    selectField,
     f,
 
     update,
@@ -489,22 +490,18 @@ export function SettingsDialog() {
               >
                 Default coding agent
               </label>
-              <select
-                className="select-control"
+              <Select
                 id="settingsDefaultAgentSelect"
-                {...field(
+                ariaLabel="Default coding agent"
+                options={[
+                  { value: "", label: "None" },
+                  ...agents.map((a) => ({ value: a.id, label: a.name })),
+                ]}
+                {...selectField(
                   "settingsDefaultAgentSelect",
                   s.settings.defaultAgentId,
                 )}
-                aria-label="Default coding agent"
-              >
-                <option value="">None</option>
-                {agents.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
           </div>
 

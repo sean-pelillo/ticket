@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
+import { Select } from "./Select";
 import { useApp } from "./context";
-import "./ticketType.css";
 
 const types = [
   ["Feature", "Add a capability users don’t have yet."],
@@ -13,137 +13,25 @@ const types = [
   ["Documentation", "Write or revise guides, examples or reference material."],
 ] as const;
 
+const typeOptions = types.map(([name]) => ({ value: name, label: name }));
+
 export function TicketType({ id }: { id: string }) {
   const { f, patch } = useApp();
-  const value = f[id] || "Feature";
-  const trigger = useRef<HTMLButtonElement>(null);
-  const menu = useRef<HTMLDivElement>(null);
-  const [expanded, setExpanded] = useState(false);
-  useEffect(() => {
-    if (!expanded) return;
-    const body = trigger.current?.closest(".modal-body");
-    const hide = () => menu.current?.hidePopover();
-    body?.addEventListener("scroll", hide);
-    window.addEventListener("resize", hide);
-    return () => {
-      body?.removeEventListener("scroll", hide);
-      window.removeEventListener("resize", hide);
-    };
-  }, [expanded]);
-  function show() {
-    const el = menu.current!,
-      rect = trigger.current!.getBoundingClientRect();
-    el.style.width = rect.width + "px";
-    el.style.left = rect.left + "px";
-
-    const above =
-      rect.top > window.innerHeight - rect.bottom &&
-      rect.bottom + el.offsetHeight + 8 > window.innerHeight;
-    el.style.top =
-      (above ? rect.top - el.offsetHeight - 4 : rect.bottom + 4) + "px";
-    const selected =
-      el.querySelector<HTMLButtonElement>('[aria-checked="true"]') ||
-      el.querySelector("button");
-    selected?.focus({ preventScroll: true });
-  }
-  function dismiss() {
-    menu.current?.hidePopover();
-    trigger.current?.focus({ preventScroll: true });
-  }
   return (
     <div className="form-field">
       <label className="field-label" htmlFor={id}>
         Ticket type
       </label>
-      <button
-        ref={trigger}
+      <Select
         id={id}
-        type="button"
-        className="select-control type-trigger"
-        aria-haspopup="menu"
-        aria-expanded={expanded}
-        aria-controls={id + "Menu"}
-        popoverTarget={id + "Menu"}
-        onKeyDown={(e) => {
-          if (["ArrowDown", "ArrowUp"].includes(e.key)) {
-            e.preventDefault();
-            menu.current?.showPopover();
-          }
-        }}
-      >
-        {value}
-      </button>
-      <div
-        id={id + "Menu"}
-        ref={menu}
-        popover="auto"
-        role="menu"
-        aria-label="Ticket type"
-        className="type-menu"
-        onToggle={(e) => {
-          const open = e.currentTarget.matches(":popover-open");
-          setExpanded(open);
-          if (open) show();
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Escape" || e.key === "Tab") {
-            e.stopPropagation();
-            if (e.key === "Escape") e.preventDefault();
-            dismiss();
-            return;
-          }
-          const buttons = Array.from(
-            e.currentTarget.querySelectorAll("button"),
-          );
-          const index = buttons.indexOf(e.target as HTMLButtonElement);
-          const next = (
-            {
-              ArrowDown: index + 1,
-              ArrowUp: index - 1,
-              Home: 0,
-              End: buttons.length - 1,
-            } as Record<string, number>
-          )[e.key];
-          if (next !== undefined) {
-            e.preventDefault();
-            buttons[(next + buttons.length) % buttons.length].focus();
-          }
-        }}
-      >
-        {types.map(([name]) => (
-          <button
-            type="button"
-            tabIndex={-1}
-            role="menuitemradio"
-            aria-checked={name === value}
-            key={name}
-            onClick={() => {
-              patch({ fields: { ...f, [id]: name } });
-              dismiss();
-            }}
-          >
-            {name}
-            {name === value && (
-              <svg
-                aria-hidden="true"
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-              >
-                <path
-                  d="m3 8 3 3 7-7"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                />
-              </svg>
-            )}
-          </button>
-        ))}
-      </div>
+        value={f[id] || "Feature"}
+        options={typeOptions}
+        onChange={(value) => patch({ fields: { ...f, [id]: value } })}
+      />
     </div>
   );
 }
+
 export function TypeLegend() {
   const dialog = useRef<HTMLDialogElement>(null);
   return (

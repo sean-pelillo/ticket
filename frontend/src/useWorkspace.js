@@ -573,6 +573,12 @@ export function useWorkspace() {
         patch({ fields: { ...f, [id]: e.target.value }, error: "" }),
     };
   }
+  function selectField(id, fallback = "") {
+    return {
+      value: f[id] ?? fallback,
+      onChange: (value) => patch({ fields: { ...f, [id]: value }, error: "" }),
+    };
+  }
   function complete(id) {
     update((d) => {
       d.onboarding.steps[id] = true;
@@ -1217,6 +1223,7 @@ export function useWorkspace() {
     close,
     go,
     field,
+    selectField,
     complete,
     selectBatch,
     switchProject,

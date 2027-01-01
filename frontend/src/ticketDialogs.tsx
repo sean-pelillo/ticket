@@ -1,6 +1,12 @@
+import { Select } from "./Select";
 import { TicketType, TypeLegend } from "./TicketType";
 import { useApp } from "./context";
 import { Criteria, Checks, Messages } from "./controls";
+
+const statusOptions = ["To Do", "In Progress", "Done", "Closed"].map(
+  (value) => ({ value, label: value }),
+);
+
 export function CreateTicketDialog() {
   const {
     saveTicket,
@@ -14,8 +20,13 @@ export function CreateTicketDialog() {
     project,
 
     field,
+    selectField,
   } = useApp();
   const nextTicketNum = project?.nextTicketNum ?? 1;
+  const batchOptions = [
+    { value: "", label: "Unassigned" },
+    ...batches.map((b) => ({ value: b.id, label: label(b) })),
+  ];
 
   return (
     <div
@@ -123,18 +134,11 @@ export function CreateTicketDialog() {
               <label className="field-label" htmlFor="createBatchSelect">
                 Batch
               </label>
-              <select
-                className="select-control"
+              <Select
                 id="createBatchSelect"
-                {...field("createBatchSelect")}
-              >
-                <option value="">Unassigned</option>
-                {batches.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {label(b)}
-                  </option>
-                ))}
-              </select>
+                options={batchOptions}
+                {...selectField("createBatchSelect")}
+              />
             </div>
             <div
               style={{
@@ -148,16 +152,11 @@ export function CreateTicketDialog() {
                 <label className="field-label" htmlFor="createStatusSelect">
                   Status
                 </label>
-                <select
-                  className="select-control"
+                <Select
                   id="createStatusSelect"
-                  {...field("createStatusSelect", "To Do")}
-                >
-                  <option value="To Do">To Do</option>
-                  <option value="In Progress">In Progress</option>
-                  <option value="Done">Done</option>
-                  <option value="Closed">Closed</option>
-                </select>
+                  options={statusOptions}
+                  {...selectField("createStatusSelect", "To Do")}
+                />
               </div>
             </div>
 
@@ -239,6 +238,7 @@ export function TicketDetailDialog() {
     close,
     copy,
     field,
+    selectField,
     send,
     patch,
     editTicket,
@@ -252,6 +252,10 @@ export function TicketDetailDialog() {
     run,
   } = useApp();
   if (!t) return null;
+  const batchOptions = [
+    { value: "", label: "Unbatched" },
+    ...batches.map((b) => ({ value: b.id, label: label(b) })),
+  ];
   return (
     <div
       className={
@@ -444,41 +448,31 @@ export function TicketDetailDialog() {
               <div className="detail-meta-grid">
                 <div className="meta-item">
                   <span className="meta-label">Status</span>
-                  <select
-                    className="select-control"
+                  <Select
                     id="detailStatusSelect"
                     value={t.status}
-                    onChange={(e) =>
+                    options={statusOptions}
+                    ariaLabel="Status"
+                    onChange={(value) =>
                       editTicket(
                         t,
-                        { status: e.target.value },
-                        "Status changed to " + e.target.value,
+                        { status: value },
+                        "Status changed to " + value,
                       )
                     }
                     style={{ height: "28px", fontSize: "12px" }}
-                  >
-                    <option value="To Do">To Do</option>
-                    <option value="In Progress">In Progress</option>
-                    <option value="Done">Done</option>
-                    <option value="Closed">Closed</option>
-                  </select>
+                  />
                 </div>
                 <div className="meta-item">
                   <span className="meta-label">Batch</span>
-                  <select
-                    className="select-control"
+                  <Select
                     id="detailBatchSelect"
                     value={t.batchId || ""}
-                    onChange={(e) => assign(t, e.target.value)}
+                    options={batchOptions}
+                    ariaLabel="Batch"
+                    onChange={(value) => assign(t, value)}
                     style={{ height: "28px", fontSize: "12px" }}
-                  >
-                    <option value="">Unbatched</option>
-                    {batches.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {label(b)}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </div>
                 <div className="meta-item">
                   <span className="meta-label">Type</span>
@@ -764,17 +758,17 @@ export function TicketDetailDialog() {
                     <label className="field-label" htmlFor="executeAgentSelect">
                       Coding Agent
                     </label>
-                    <select
-                      className="select-control"
+                    <Select
                       id="executeAgentSelect"
-                      {...field("executeAgentSelect", agents[0]?.id || "")}
-                    >
-                      {agents.map((a) => (
-                        <option key={a.id} value={a.id}>
-                          {a.name}
-                        </option>
-                      ))}
-                    </select>
+                      options={agents.map((a) => ({
+                        value: a.id,
+                        label: a.name,
+                      }))}
+                      {...selectField(
+                        "executeAgentSelect",
+                        agents[0]?.id || "",
+                      )}
+                    />
                   </div>
 
                   <div className="form-field">
@@ -868,16 +862,11 @@ export function TicketDetailDialog() {
                   <label className="field-label" htmlFor="editStatusSelect">
                     Status
                   </label>
-                  <select
-                    className="select-control"
+                  <Select
                     id="editStatusSelect"
-                    {...field("editStatusSelect", "To Do")}
-                  >
-                    <option value="To Do">To Do</option>
-                    <option value="In Progress">In Progress</option>
-                    <option value="Done">Done</option>
-                    <option value="Closed">Closed</option>
-                  </select>
+                    options={statusOptions}
+                    {...selectField("editStatusSelect", "To Do")}
+                  />
                 </div>
               </div>
               <div className="form-field">

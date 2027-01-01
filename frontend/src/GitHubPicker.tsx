@@ -1,5 +1,6 @@
 import "./github.css";
 import { useEffect, useState } from "react";
+import { Select } from "./Select";
 import { useApp } from "./context";
 type Catalog = {
   authorized: boolean;
@@ -155,34 +156,35 @@ export function GitHubPicker({
             </p>
           ) : (
             <>
-              <label className="field-label">
-                Repository
-                <select
+              <div className="gh-field">
+                <label className="field-label" htmlFor="newProjRepoInput">
+                  Repository
+                </label>
+                <Select
                   id="newProjRepoInput"
-                  className="select-control"
                   disabled={busy}
                   value={repo}
-                  onChange={(e) => select(e.target.value)}
-                >
-                  {catalog.repos.map((r) => (
-                    <option key={r.name}>{r.name}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="field-label">
-                Branch
-                <select
+                  ariaLabel="Repository"
+                  options={catalog.repos.map((r) => ({
+                    value: r.name,
+                    label: r.name,
+                  }))}
+                  onChange={select}
+                />
+              </div>
+              <div className="gh-field">
+                <label className="field-label" htmlFor="newProjBranchInput">
+                  Branch
+                </label>
+                <Select
                   id="newProjBranchInput"
-                  className="select-control"
                   value={branch}
                   disabled={busy}
-                  onChange={(e) => setBranch(e.target.value)}
-                >
-                  {branches.map((b) => (
-                    <option key={b}>{b}</option>
-                  ))}
-                </select>
-              </label>
+                  ariaLabel="Branch"
+                  options={branches.map((b) => ({ value: b, label: b }))}
+                  onChange={setBranch}
+                />
+              </div>
               {!guide && (
                 <label className="field-label">
                   Ticket folder
