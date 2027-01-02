@@ -10,4 +10,14 @@ The model has no commands or tools. Topic restrictions are instructions and can 
 
 A local Worker with remote inference identified a synthetic blocker and refused an unrelated recipe. Automated checks exercise authorization, field selection, errors, throttling, both chat panels and the [coding agent bridge](mcp-connection.md).
 
-After deployment, sign in through Access and Supabase. Compare a project summary and a single-ticket answer with saved records. Switch projects and check that chats stay separate. Check unrelated questions, text embedded in tickets asking the assistant to change status, and retry after the rate limit. Verify no ticket changes occur.
+For future releases, sign in through Access and Supabase. Compare a project summary and a single-ticket answer with saved records. Switch projects and check that chats stay separate. Check unrelated questions, text embedded in tickets asking the assistant to change status, and retry after the rate limit. Verify no ticket changes occur.
+
+## Production checks and security review — January 2, 2027
+
+Cloudflare Worker version `a381022d-60b9-4b09-9b10-b67173933e07` served the [connection guide](https://ticket.sean-962.workers.dev/connection-guide) from both the header and Connect AI dialog. The deployed browser check followed both links through Cloudflare Access. Local browser checks used mock streaming responses.
+
+- Two temporary Supabase accounts passed the existing live suite for session refresh, persistence, project isolation and anonymous denial. The public site redirected unauthenticated requests to Cloudflare Access.
+- The live Worker returned the correct synthetic blocker in project and ticket streams and declined an unrelated question. An MCP SDK client launched the stdio bridge and listed the temporary project over the deployed endpoint. Temporary projects and accounts were removed.
+- Both full and production-only npm audits reported zero known vulnerabilities at review time. Local tests covered missing bindings, throttling, authorization and provider failure.
+- **Fixed credential handling gap.** The private Access file was excluded only in this checkout. Added a repository-wide ignore rule for docs/batch-004.md in commit 5819376. Verified the rule, local file permissions (0600) and absence of this path in available Git history.
+- **Limits.** This was a defensive review. No offensive testing was performed. Prompt restrictions can fail, and the bridge has owner-level ticket permissions. Provider-specific client setup still needs verification in each user's environment. Browser-initiated dispatch remains outside this release.

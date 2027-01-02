@@ -55,8 +55,8 @@ Outstanding work has been imported into the owner’s ticketConfig project. Star
 ## Batch 008 — Cloudflare AI assistant
 
 - B008-01 **Done:** simulated assistant interface exists in prototype.
-- B008-02 **Implemented:** [read-only streaming assistant](batch-008.md) with owner-scoped context, usage limits and failure handling.
-- **Dependency:** Remote inference verified with synthetic data. Production rollout and signed-in smoke testing remain.
+- B008-02 **Done:** [read-only streaming assistant](batch-008.md) with owner-scoped context, usage limits and failure handling.
+- **Verified:** Deployed to Cloudflare. Both assistant scopes and MCP passed with an isolated production test account. See [verification notes](batch-008.md).
 
 ## Batch 009 — Onboarding, settings, email and guide
 
