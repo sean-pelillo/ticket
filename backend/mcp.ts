@@ -58,10 +58,24 @@ export async function handleMcp(
       call(`/api/projects/${project_id}/${collection}`),
   );
   server.registerTool(
+    "get_ticket",
+    {
+      description:
+        "Read one ticket and its ten latest activity records using the project and ticket UUIDs from a handoff.",
+      annotations: { readOnlyHint: true },
+      inputSchema: {
+        project_id: z.string().uuid(),
+        ticket_id: z.string().uuid(),
+      },
+    },
+    async ({ project_id, ticket_id }) =>
+      call(`/api/projects/${project_id}/tickets/${ticket_id}`),
+  );
+  server.registerTool(
     "run_command",
     {
       description:
-        "Run a project command. batch.create uses name and optional description; batch.update uses id and optional name/description; batch.complete and batch.delete use id. ticket.create uses title and optional batch_id, description, acceptance_criteria and status; ticket.update uses id and any of those fields (batch_id can be null); ticket.delete uses id. assignment.create and assignment.delete use ticket_id and assignee. Status is todo, in_progress, done or closed. Commands enforce batch ordering and ownership.",
+        "Run a project command. batch.create uses name and optional description; batch.update uses id and optional name/description; batch.complete and batch.delete use id. ticket.create uses title and optional batch_id, description, acceptance_criteria and status; ticket.update uses id and any of those fields (batch_id can be null); ticket.delete uses id. assignment.create and assignment.delete use ticket_id and assignee. Status is todo, in_progress, done or closed. Commands enforce ownership. Completed batches can reopen when work changes.",
       inputSchema: {
         project_id: z.string().uuid(),
         action: z.enum(commands),

@@ -48,7 +48,13 @@ test("MCP client discovers tools and forwards commands and errors to the API", a
     const tools = await client.listTools();
     assert.deepEqual(
       tools.tools.map((t) => t.name),
-      ["list_projects", "create_project", "list_records", "run_command"],
+      [
+        "list_projects",
+        "create_project",
+        "list_records",
+        "get_ticket",
+        "run_command",
+      ],
     );
     const projects = await client.callTool({
       name: "list_projects",
@@ -56,6 +62,16 @@ test("MCP client discovers tools and forwards commands and errors to the API", a
     });
     assert.equal(JSON.parse(projects.content[0].text)[0].name, "Project");
     const project_id = "11111111-1111-4111-8111-111111111111";
+    const ticket_id = "22222222-2222-4222-8222-222222222222";
+    await client.callTool({
+      name: "get_ticket",
+      arguments: { project_id, ticket_id },
+    });
+    assert.deepEqual(calls.at(-1), {
+      path: `/api/projects/${project_id}/tickets/${ticket_id}`,
+      method: "GET",
+      body: undefined,
+    });
     const result = await client.callTool({
       name: "run_command",
       arguments: {
@@ -120,7 +136,7 @@ test("MCP client discovers tools and forwards commands and errors to the API", a
       await local.connect(
         new StdioClientTransport({ command: process.execPath, args: [bridge] }),
       );
-      assert.equal((await local.listTools()).tools.length, 4);
+      assert.equal((await local.listTools()).tools.length, 5);
       const listed = await local.callTool({
         name: "list_projects",
         arguments: {},

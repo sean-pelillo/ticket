@@ -145,6 +145,28 @@ export default {
           id,
           await readBody(request),
         );
+      if (
+        path.length === 5 &&
+        path[3] === "tickets" &&
+        request.method === "GET"
+      ) {
+        if (!uuid.test(path[4])) return fail(404, "Not found");
+        const { data, error } = await client
+          .from("tickets")
+          .select(
+            "id,project_id,batch_id,number,title,description,status,priority,type,acceptance_criteria,notes,blocker,test_result,updated_at,activity_records(action,text,created_at)",
+          )
+          .eq("project_id", id)
+          .eq("id", path[4])
+          .order("created_at", {
+            referencedTable: "activity_records",
+            ascending: false,
+          })
+          .limit(10, { referencedTable: "activity_records" })
+          .maybeSingle();
+        if (error) return fail(500, "Unable to load ticket");
+        return data ? json(data) : fail(404, "Not found");
+      }
       if (path.length === 3 && request.method === "GET") {
         const result = await client
           .from("projects")
