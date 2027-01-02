@@ -2,7 +2,7 @@
 
 ticketConfig is a ticket management platform for developers working with AI coding agents. It gives people and agents a shared view of what needs to happen, what’s in progress, and what must be finished before the next round of work begins.
 
-**Status** — This repository contains the React application converted from the [V0.2 prototype](./prototypes/v0.2.html). Authentication and workspace persistence connect to Supabase and the Cloudflare Worker. GitHub sync is deployed. See [Workers AI](docs/batch-008.md) and [coding agent setup](docs/mcp-connection.md). See the [project summary](./docs/project-summary.md) and [launch checklist](./docs/mvp-launch.md).
+**Status** — This repository contains the React application converted from the [V0.2 prototype](./prototypes/v0.2.html). Authentication and workspace persistence connect to Supabase and the Cloudflare Worker. GitHub sync is deployed. See [Workers AI](docs/batch-008.md) and [coding agent setup](docs/mcp-connection.md). See the [user guide](https://ticket.sean-962.workers.dev/user-guide) and [launch checklist](./docs/mvp-launch.md).
 
 ## How batches work
 
@@ -17,11 +17,9 @@ For example, Batch 001 might cover a sign-in form, session handling, and authent
 
 Batches follow completion instead of a sprint calendar. A team can start its next iteration as soon as the current work is done.
 
-## Planned integrations
+## Coding agents
 
-The MVP will connect GitHub repositories with coding agents such as Codex and Claude Code so developers and agents can coordinate work through the same tickets.
-
-The longer-term goal is to support work across the full software development lifecycle, including database changes in Supabase and deployments on Cloudflare. These integrations are outside the current prototype.
+Use **Connect AI** to check recent agent connections. Copy a ticket prompt into a trusted coding agent to start work. Agents can access the same project records through MCP. See [Batch 009](docs/batch-009.md) for verification results and remaining email setup.
 
 ## Development
 

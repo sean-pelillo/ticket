@@ -60,10 +60,9 @@ Outstanding work has been imported into the owner’s ticketConfig project. Star
 
 ## Batch 009 — Onboarding, settings, email and guide
 
-- B009-01 **Remaining:** connect onboarding, settings, agent configuration and Copy Prompt; evaluate supported dispatch without simulated success.
-- B009-02 **Remaining:** validate Resend credentials and delivery; document sending-domain requirements.
-- B009-03 **Remaining:** create Docs/User Guide matching prototype and covering real workflows.
-- **Dependency:** real integration configuration and verified sending identity for delivery.
+- B009-01 **Done:** resumable onboarding, per-project settings, MCP handshake history and verified clipboard handoff. Codex and Claude Code connected to production with an isolated account. See [verification and dispatch boundaries](batch-009.md).
+- B009-02 **Blocked on sender verification:** Resend API access passed. No verified sending domain was found. [DNS and delivery checks](batch-009.md#remaining-email-dependency) are documented.
+- B009-03 **Done:** published the [user guide](https://ticket.sean-962.workers.dev/user-guide) with links from Settings and the agent connection guide.
 
 ## Batch 010 — Release validation
 
