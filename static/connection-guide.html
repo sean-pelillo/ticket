@@ -66,16 +66,10 @@
       <details name="clients" id="gemini">
         <summary>Gemini CLI</summary>
         <p>
-          Merge into ~/.gemini/settings.json and restart Gemini CLI. Use /mcp
-          auth ticketconfig-hosted if prompted.
+          Run in your terminal. Open Gemini CLI in a project you trust and run
+          /mcp auth ticketconfig-hosted if prompted.
         </p>
-        <pre><code>{
-  &quot;mcpServers&quot;: {
-    &quot;ticketconfig-hosted&quot;: {
-      &quot;httpUrl&quot;: &quot;https://ticket-mcp.sean-962.workers.dev/mcp&quot;
-    }
-  }
-}</code></pre>
+        <pre><code>gemini mcp add --scope user --transport http ticketconfig-hosted https://ticket-mcp.sean-962.workers.dev/mcp</code></pre>
       </details>
       <details name="clients" id="other">
         <summary>Other MCP client</summary>

@@ -42,10 +42,10 @@ export const agentCatalog = [
     name: "Gemini CLI",
     short: "GE",
     setup:
-      "Merge into ~/.gemini/settings.json and restart Gemini CLI. Use /mcp auth ticketconfig-hosted if prompted.",
+      "Run in your terminal. Open Gemini CLI in a project you trust and run /mcp auth ticketconfig-hosted if prompted.",
     command:
-      '{\n  "mcpServers": {\n    "ticketconfig-hosted": {\n      "httpUrl": "https://ticket-mcp.sean-962.workers.dev/mcp"\n    }\n  }\n}',
-    remove: "Remove the entry from Gemini settings.",
+      "gemini mcp add --scope user --transport http ticketconfig-hosted https://ticket-mcp.sean-962.workers.dev/mcp",
+    remove: "gemini mcp remove --scope user ticketconfig-hosted",
   },
   {
     id: "other",
