@@ -110,9 +110,8 @@
       </p>
       <h2>1. Sign in from the terminal</h2>
       <p>
-        For deployment owners with Node.js 22+, a linked Supabase CLI and
-        private Cloudflare Access credentials. In your trusted ticketConfig
-        checkout, run
+        For deployment owners with Node.js 22+ and private Cloudflare Access
+        credentials. In your trusted ticketConfig checkout, run
       </p>
       <pre><code>npm ci
 node scripts/sign-in-owner.mjs
@@ -170,6 +169,12 @@ node scripts/agent-setup.mjs</code></pre>
       <p>
         If your session expires, rerun
         <code>node scripts/sign-in-owner.mjs</code> and reconnect.
+      </p>
+      <p>
+        In <strong>Connect AI</strong>, choose your agent and select
+        <strong>Refresh</strong>. Check the last connection time. To stop all
+        local agents using your saved session, run
+        <code>node scripts/sign-out-agent.mjs</code>.
       </p>
       <aside>
         Agents can edit and delete tickets across your projects. Review tool

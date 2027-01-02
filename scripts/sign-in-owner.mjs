@@ -1,14 +1,10 @@
-import { execFileSync } from "node:child_process";
-import { chmod, writeFile } from "node:fs/promises";
+import { accessHeaders, sessionPath } from "./mcp-credentials.mjs";
+import { rename, writeFile, rm } from "node:fs/promises";
 import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import { createClient } from "@supabase/supabase-js";
 
 const projectRef = "hgqvpmwlxkxveflavkyb";
-const sessionPath = new URL(
-  "../.dev.vars.ticketconfig-session",
-  import.meta.url,
-);
 if (!process.stdin.isTTY || !process.stdout.isTTY) {
   console.error(
     "Run this command in your own terminal so credentials stay private.",
@@ -17,16 +13,25 @@ if (!process.stdin.isTTY || !process.stdout.isTTY) {
 }
 let key;
 try {
-  const raw = execFileSync(
-    "supabase",
-    ["projects", "api-keys", "--project-ref", projectRef, "-o", "json"],
-    { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+  const response = await fetch(
+    "https://ticket.sean-962.workers.dev/api/config",
+    {
+      headers: await accessHeaders(),
+      redirect: "error",
+      signal: AbortSignal.timeout(10000),
+    },
   );
-  key = JSON.parse(raw).find((entry) => entry.type === "publishable")?.api_key;
-  if (!key) throw new Error("missing key");
+  if (!response.ok) throw Error();
+  const config = await response.json();
+  if (
+    config.supabaseUrl !== "https://" + projectRef + ".supabase.co" ||
+    !config.supabasePublishableKey
+  )
+    throw Error();
+  key = config.supabasePublishableKey;
 } catch {
   console.error(
-    "Could not load the publishable key. Sign in to the Supabase CLI and try again.",
+    "Could not load ticketConfig. Check your connection and the private Cloudflare Access credentials in docs/batch-004.md.",
   );
   process.exit(1);
 }
@@ -60,15 +65,20 @@ try {
     throw new Error(
       "Sign-in failed. Check your email, password, and that the user is confirmed.",
     );
-  await writeFile(
-    sessionPath,
-    JSON.stringify({
-      access_token: data.session.access_token,
-      expires_at: data.session.expires_at,
-    }),
-    { mode: 0o600 },
-  );
-  await chmod(sessionPath, 0o600);
+  const temporary = new URL(sessionPath.href + "." + process.pid);
+  try {
+    await writeFile(
+      temporary,
+      JSON.stringify({
+        access_token: data.session.access_token,
+        expires_at: data.session.expires_at,
+      }),
+      { mode: 0o600, flag: "wx" },
+    );
+    await rename(temporary, sessionPath);
+  } finally {
+    await rm(temporary, { force: true });
+  }
   console.log(
     "Signed in. The short-lived session is saved locally with restricted permissions; the password was not saved.",
   );
