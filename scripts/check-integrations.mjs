@@ -14,6 +14,7 @@ async function check(name, available, run) {
     const response = await run();
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     console.log(`${name}: PASS (read-only API request)`);
+    return response;
   } catch (error) {
     console.log(
       `${name}: FAIL (${error.message.startsWith("HTTP ") ? error.message : "request failed"})`,
@@ -31,11 +32,25 @@ await check("Supabase Auth", SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY, () => {
     redirect: "error",
   });
 });
-await check("Resend API", RESEND_API_KEY, () =>
+const domains = await check("Resend API", RESEND_API_KEY, () =>
   fetch("https://api.resend.com/domains", {
     headers: { Authorization: `Bearer ${RESEND_API_KEY}` },
     signal: AbortSignal.timeout(10000),
     redirect: "error",
   }),
 );
+if (domains) {
+  const payload = await domains.json();
+  const verified = payload.data?.some(
+    (item) =>
+      item.status === "verified" && item.capabilities?.sending !== "disabled",
+  );
+  console.log(
+    verified
+      ? "Resend domain: verified domain found. Delivery not tested."
+      : payload.has_more
+        ? "Resend domain: no verified sender on first page."
+        : "Resend domain: no verified sending domain found.",
+  );
+}
 if (failures) process.exitCode = 1;
