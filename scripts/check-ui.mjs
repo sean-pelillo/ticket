@@ -257,6 +257,23 @@ try {
   );
   assert.equal(await p.locator("#detailTypeVal").innerText(), "Improvement");
   await p.locator("#detailActivityList").getByText("Edited ticket").waitFor();
+  await p.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  const handoff = await p.inputValue("#executePromptTextarea");
+  assert.match(handoff, /Updated description/);
+  assert.match(handoff, /ticket_id/);
+  await fill("executePromptTextarea", handoff + "\nReview first.");
+  await click("modeContinueBtn");
+  assert.match(await p.inputValue("#executePromptTextarea"), /Edited ticket/);
+  await click("modeStartBtn");
+  await click("copyPromptBtn");
+  await p
+    .locator("#toastContainer")
+    .getByText(/Prompt copied/)
+    .waitFor();
+  assert.equal(
+    await p.evaluate(() => window.navigator.clipboard.readText()),
+    handoff + "\nReview first.",
+  );
   await click("detailMoreBtn");
   await click("toggleTicketAssistantBtn");
   await fill("ticketAssistantInput", "What is left?");

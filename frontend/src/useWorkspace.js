@@ -1145,11 +1145,24 @@ export function useWorkspace() {
       await navigator.clipboard.writeText(f.executePromptTextarea ?? prompt);
       notify("Prompt copied");
     } catch {
-      notify("Copy failed. Select and copy the prompt manually.");
+      const area = document.getElementById("executePromptTextarea");
+      area?.focus();
+      if (area && "select" in area) area.select();
+      notify("Clipboard unavailable. Copy the selected prompt manually.");
     }
   }
   function mode(executeMode) {
-    patch({ executeMode, fields: { ...f, executePromptTextarea: undefined } });
+    if (executeMode === s.executeMode) return;
+    const other = executeMode === "start" ? "startDraft" : "continueDraft";
+    const current = s.executeMode === "start" ? "startDraft" : "continueDraft";
+    patch({
+      executeMode,
+      fields: {
+        ...f,
+        [current]: f.executePromptTextarea,
+        executePromptTextarea: f[other],
+      },
+    });
   }
   function setup(step) {
     if (!s.account.loggedIn)

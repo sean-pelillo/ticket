@@ -251,6 +251,9 @@ export function TicketDetailDialog() {
     t,
   } = useApp();
   if (!t) return null;
+  const selectedAgent = agents.find(
+    (a) => a.id === s.fields.executeAgentSelect,
+  );
   const batchOptions = [
     { value: "", label: "Unbatched" },
     ...batches.map((b) => ({ value: b.id, label: label(b) })),
@@ -707,6 +710,7 @@ export function TicketDetailDialog() {
                         (s.executeMode === "start" ? "active" : "")
                       }
                       id="modeStartBtn"
+                      aria-pressed={s.executeMode === "start"}
                       onClick={() => mode("start")}
                     >
                       Start Task
@@ -718,31 +722,12 @@ export function TicketDetailDialog() {
                         (s.executeMode === "continue" ? "active" : "")
                       }
                       id="modeContinueBtn"
+                      aria-pressed={s.executeMode === "continue"}
                       onClick={() => mode("continue")}
                     >
                       Continue Task
                     </button>
                   </div>
-                </div>
-
-                <div
-                  id="executeNoAgentsBox"
-                  className="info-banner"
-                  style={{
-                    display: !agents.length ? "flex" : "none",
-                  }}
-                >
-                  <span>Copy the prompt into your coding agent.</span>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    id="executeConnectAgentBtn"
-                    onClick={() => {
-                      open("agentsModalBackdrop");
-                    }}
-                  >
-                    Connect Agent
-                  </button>
                 </div>
 
                 <div
@@ -753,20 +738,20 @@ export function TicketDetailDialog() {
                     gap: "10px",
                   }}
                 >
-                  <div className="form-field" hidden={!agents.length}>
+                  <div className="form-field">
                     <label className="field-label" htmlFor="executeAgentSelect">
                       Coding Agent
                     </label>
                     <Select
                       id="executeAgentSelect"
-                      options={agents.map((a) => ({
-                        value: a.id,
-                        label: a.name,
-                      }))}
-                      {...selectField(
-                        "executeAgentSelect",
-                        agents[0]?.id || "",
-                      )}
+                      options={[
+                        { value: "", label: "Any coding agent" },
+                        ...agents.map((a) => ({
+                          value: a.id,
+                          label: a.name,
+                        })),
+                      ]}
+                      {...selectField("executeAgentSelect", "")}
                     />
                   </div>
 
@@ -792,13 +777,26 @@ export function TicketDetailDialog() {
                       type="button"
                       className="btn btn-secondary"
                       id="copyPromptBtn"
+                      disabled={
+                        !(s.fields.executePromptTextarea ?? prompt).trim()
+                      }
                       onClick={() => {
                         copy();
                       }}
                     >
                       Copy Prompt
                     </button>
-                    <span>Paste into your agent to start.</span>
+                    <span>
+                      Paste into {selectedAgent?.name || "your agent"} to start.
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-subtle"
+                      id="executeConnectAgentBtn"
+                      onClick={() => open("agentsModalBackdrop")}
+                    >
+                      MCP setup
+                    </button>
                   </div>
                 </div>
               </section>
