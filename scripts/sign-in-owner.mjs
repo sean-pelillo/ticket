@@ -48,8 +48,13 @@ const terminal = createInterface({
   terminal: true,
 });
 try {
-  const email = (await terminal.question("Supabase user email: ")).trim();
-  process.stdout.write("Supabase user password (hidden): ");
+  console.log(
+    "Welcome to ticketConfig\n\nSign in to connect your coding agent.\n",
+  );
+  const email = (
+    await terminal.question("ticketConfig account email: ")
+  ).trim();
+  process.stdout.write("ticketConfig account password (hidden): ");
   muted = true;
   const password = await terminal.question("");
   muted = false;
@@ -80,7 +85,7 @@ try {
     await rm(temporary, { force: true });
   }
   console.log(
-    "Signed in. The short-lived session is saved locally with restricted permissions; the password was not saved.",
+    "✓ Signed in to ticketConfig. Restart your coding agent to connect. Your password was not saved.",
   );
 } catch (error) {
   console.error(error instanceof Error ? error.message : "Sign-in failed.");
