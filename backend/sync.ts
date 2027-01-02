@@ -1,3 +1,4 @@
+import { ticketFolder } from "../shared/folder";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
@@ -75,10 +76,7 @@ export async function sync(
   if (
     !/^[-\w]+\/[\w.-]+$/.test(repo) ||
     /\/\.{1,2}$/.test(repo) ||
-    !/^([\w.-]+\/)+$/.test(folder) ||
-    folder
-      .split("/")
-      .some((part: string) => /^([.]{1,2}|\.git(hub)?)$/i.test(part)) ||
+    ticketFolder(folder) !== folder ||
     !branch ||
     branch.includes("..")
   )

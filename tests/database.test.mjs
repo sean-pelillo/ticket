@@ -26,6 +26,7 @@ test("RLS isolates accounts and enforces ownership across related records", asyn
       "20261231230000_core_operations.sql",
       "20261231231000_batch_delete.sql",
       "20270101000000_batch_006_persistence.sql",
+      "20270102000000_project_agent.sql",
     ]) {
       await db.exec(await readFile(`supabase/migrations/${name}`, "utf8"));
     }
@@ -35,6 +36,14 @@ test("RLS isolates accounts and enforces ownership across related records", asyn
     const project = (
       await db.query("insert into projects (name) values ('A') returning id")
     ).rows[0].id;
+    await db.query("update projects set default_agent_id='codex' where id=$1", [
+      project,
+    ]);
+    await assert.rejects(
+      db.query("update projects set default_agent_id='invalid' where id=$1", [
+        project,
+      ]),
+    );
     const command = async (action, data = {}) =>
       (
         await db.query(

@@ -129,6 +129,8 @@ export function createMockBackend(fixture) {
     if (path.length === 3 && method === "GET") return json(route, 200, project);
     if (path.length === 3 && method === "PATCH") {
       const data = route.request().postDataJSON() || {};
+      if ("defaultAgentId" in data)
+        project.default_agent_id = data.defaultAgentId;
       if ("name" in data) project.name = String(data.name).trim();
       if ("repo" in data) project.repo = String(data.repo).trim();
       if ("branch" in data) project.branch = String(data.branch).trim();

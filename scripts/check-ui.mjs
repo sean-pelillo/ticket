@@ -342,6 +342,12 @@ try {
   await click("agentConnectSaveBtn");
   await esc();
   await click("openSettingsBtn");
+  await fill("settingsFolderInput", "../invalid");
+  await click("saveSettingsBtn");
+  await p
+    .locator("#folderFeedback")
+    .getByText(/relative folder/)
+    .waitFor();
   await fill("settingsFolderInput", "custom/tickets/");
   await choose(p, "settingsDefaultAgentSelect", "codex");
   await click("saveSettingsBtn");
@@ -362,6 +368,10 @@ try {
   await p.getByRole("heading", { name: "test-project" }).waitFor();
   await click("openSettingsBtn");
   assert.equal(await p.inputValue("#settingsFolderInput"), "custom/tickets/");
+  assert.equal(
+    await p.locator("#settingsDefaultAgentSelect").getAttribute("data-value"),
+    "codex",
+  );
   await esc();
   await click("navProjectsBtn");
   await p

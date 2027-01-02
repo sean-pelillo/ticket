@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { ticketFolder, folderHint } from "../../shared/folder";
 import { GitHubPicker } from "./GitHubPicker";
 import { Select } from "./Select";
 import { useApp } from "./context";
@@ -400,9 +402,11 @@ export function AgentsDialog() {
   );
 }
 export function SettingsDialog() {
+  const [saving, setSaving] = useState(false);
+  const [invalid, setInvalid] = useState(false);
   const {
     s,
-    agents,
+    project,
 
     close,
     open,
@@ -481,11 +485,24 @@ export function SettingsDialog() {
                 type="text"
                 className="input-control"
                 id="settingsFolderInput"
+                disabled={!project || saving}
+                onBlur={(e) => setInvalid(!ticketFolder(e.target.value))}
+                aria-invalid={
+                  invalid && !ticketFolder(f.settingsFolderInput ?? g.folder)
+                }
+                aria-describedby="folderFeedback"
                 {...field("settingsFolderInput", s.settings.defaultFolder)}
 
                 placeholder="Default ticket folder"
                 aria-label="Default ticket folder"
               />
+              <small id="folderFeedback" role="alert">
+                {!project
+                  ? "Open a project to edit settings."
+                  : invalid && !ticketFolder(f.settingsFolderInput ?? g.folder)
+                    ? folderHint
+                    : ""}
+              </small>
             </div>
             <div className="form-field">
               <label
@@ -496,10 +513,13 @@ export function SettingsDialog() {
               </label>
               <Select
                 id="settingsDefaultAgentSelect"
+                disabled={!project || saving}
                 ariaLabel="Default coding agent"
                 options={[
                   { value: "", label: "None" },
-                  ...agents.map((a) => ({ value: a.id, label: a.name })),
+                  ...s.agents
+                    .filter((a) => !a.id.startsWith("custom-"))
+                    .map((a) => ({ value: a.id, label: a.name })),
                 ]}
                 {...selectField(
                   "settingsDefaultAgentSelect",
@@ -567,16 +587,26 @@ export function SettingsDialog() {
             type="button"
             className="btn btn-primary"
             id="saveSettingsBtn"
+            disabled={!project || saving}
             onClick={async () => {
-              const ok = await saveSettings({
-                defaultFolder: f.settingsFolderInput || g.folder,
-                defaultAgentId:
-                  f.settingsDefaultAgentSelect ?? s.settings.defaultAgentId,
-              });
-              if (ok) close();
+              if (!ticketFolder(f.settingsFolderInput ?? g.folder)) {
+                setInvalid(true);
+                return;
+              }
+              setSaving(true);
+              try {
+                const ok = await saveSettings({
+                  defaultFolder: f.settingsFolderInput || g.folder,
+                  defaultAgentId:
+                    f.settingsDefaultAgentSelect ?? s.settings.defaultAgentId,
+                });
+                if (ok) close();
+              } finally {
+                setSaving(false);
+              }
             }}
           >
-            Save Settings
+            {saving ? "Saving…" : "Save Settings"}
           </button>
         </div>
       </div>

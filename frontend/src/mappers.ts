@@ -14,6 +14,7 @@ export const statusToUi: Record<string, string> = {
 };
 
 type ApiProject = {
+  default_agent_id?: string | null;
   id: string;
   name: string;
   repo?: string;
@@ -133,6 +134,7 @@ export function mapWorkspace(payload: {
       }));
     return {
       id: project.id,
+      defaultAgentId: project.default_agent_id || "",
       name: project.name,
       repo: project.repo || "",
       branch: project.branch || "main",

@@ -1,3 +1,4 @@
+import { ticketFolder, folderHint } from "../../shared/folder";
 import { ask } from "./ask";
 /* global window,document,navigator,structuredClone,HTMLElement */
 import { useState, useEffect, useRef } from "react";
@@ -186,7 +187,11 @@ function hydrateState(prev, projects, preferredProjectId) {
     tickets: active.tickets,
     selectedBatchId,
     github: githubFromProject(active, prev.github),
-    settings: { ...prev.settings, defaultFolder: active.folder },
+    settings: {
+      ...prev.settings,
+      defaultFolder: active.folder,
+      defaultAgentId: active.defaultAgentId,
+    },
     loading: false,
     refreshing: false,
     backendError: "",
@@ -646,7 +651,11 @@ export function useWorkspace() {
       expandedBatchIds: {},
       filters: { search: "" },
       github: githubFromProject(p, g),
-      settings: { ...s.settings, defaultFolder: p.folder },
+      settings: {
+        ...s.settings,
+        defaultFolder: p.folder,
+        defaultAgentId: p.defaultAgentId,
+      },
     });
     go("tickets");
   }
@@ -1050,26 +1059,27 @@ export function useWorkspace() {
   }
   async function saveSettings(values) {
     if (!project) return false;
-    const input = (values.defaultFolder || project.folder || "tickets/").trim();
-    const folder = input.endsWith("/") ? input : input + "/";
-    const projects = await updateProject(project.id, { folder });
+    const folder = ticketFolder(values.defaultFolder);
+    if (!folder) {
+      notify(folderHint);
+      return false;
+    }
+    const projects = await updateProject(project.id, {
+      folder,
+      defaultAgentId: values.defaultAgentId,
+    });
     if (!projects) return false;
-    set((prev) => ({
-      ...prev,
-      settings: {
-        ...prev.settings,
-        defaultAgentId: values.defaultAgentId ?? prev.settings.defaultAgentId,
-      },
-    }));
     complete("folder");
     notify("Settings saved");
     return true;
   }
   async function saveFolder(folderInput) {
     if (!project) return false;
-    const input = String(folderInput || "").trim();
-    if (!input) return false;
-    const folder = input.endsWith("/") ? input : input + "/";
+    const folder = ticketFolder(folderInput);
+    if (!folder) {
+      notify(folderHint);
+      return false;
+    }
     const projects = await updateProject(project.id, { folder });
     if (projects) complete("folder");
     return Boolean(projects);

@@ -1,3 +1,4 @@
+import { ticketFolder } from "../shared/folder";
 import { assist, type AssistantEnv } from "./assistant";
 import { github, type GitHubEnv } from "./github";
 import { handleMcp } from "./mcp";
@@ -148,6 +149,23 @@ export default {
         }
         const metadata = readProjectMetadata(data);
         if (metadata === null) return fail(400, "Invalid project details");
+        if ("defaultAgentId" in data) {
+          const agent = data.defaultAgentId;
+          if (
+            typeof agent !== "string" ||
+            ![
+              "",
+              "codex",
+              "claude-code",
+              "cursor",
+              "copilot",
+              "gemini",
+              "other",
+            ].includes(agent)
+          )
+            return fail(400, "Invalid coding agent");
+          changes.default_agent_id = agent || null;
+        }
         Object.assign(changes, metadata);
         if (!Object.keys(changes).length)
           return fail(400, "Invalid project details");
@@ -259,10 +277,9 @@ function readProjectMetadata(
     changes.branch = branch;
   }
   if ("folder" in data) {
-    if (typeof data.folder !== "string") return null;
-    const folder = data.folder.trim();
-    if (!folder || folder.length > 300) return null;
-    changes.folder = folder.endsWith("/") ? folder : folder + "/";
+    const folder = ticketFolder(data.folder);
+    if (!folder) return null;
+    changes.folder = folder;
   }
   if ("lastSynced" in data) {
     const value = data.lastSynced;

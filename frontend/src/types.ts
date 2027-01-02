@@ -27,6 +27,7 @@ export type Ticket = {
   order?: number | null;
 };
 export type Project = {
+  defaultAgentId: string;
   id: string;
   name: string;
   repo: string;
