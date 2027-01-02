@@ -348,6 +348,20 @@ try {
   await guidePage
     .context()
     .grantPermissions(["clipboard-read", "clipboard-write"]);
+  const hostedUrl = "https://ticket-mcp.sean-962.workers.dev/mcp";
+  for (const [id, key] of [
+    ["cursor", "mcpServers"],
+    ["copilot", "servers"],
+  ]) {
+    const snippet = await guidePage.locator(`#${id} pre code`).textContent();
+    const server = JSON.parse(snippet)[key]["ticketconfig-hosted"];
+    assert.equal(server.url, hostedUrl);
+    if (id === "copilot") assert.equal(server.type, "http");
+  }
+  assert.equal(
+    await guidePage.locator("#gemini pre code").textContent(),
+    `gemini mcp add --scope user --transport http ticketconfig-hosted ${hostedUrl}`,
+  );
   await guidePage.locator("#codex summary").click();
   await guidePage.locator("#codex button").first().click();
   await guidePage.getByText("✓ Copied", { exact: true }).waitFor();
