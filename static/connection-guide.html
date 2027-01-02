@@ -53,8 +53,30 @@
       </details>
       <details name="clients" id="copilot">
         <summary>GitHub Copilot in VS Code</summary>
-        <p>Merge into .vscode/mcp.json and select Start above the server.</p>
-        <pre><code>{
+        <p>
+          Open the Command Palette (⌘ Shift P on Mac, Ctrl Shift P on Windows or
+          Linux). Select <strong>MCP: Add Server → HTTP</strong> and paste this
+          URL.
+        </p>
+        <pre><code>https://ticket-mcp.sean-962.workers.dev/mcp</code></pre>
+        <p>
+          Replace the suggested name with <strong>ticketconfig-hosted</strong>.
+          Choose User if prompted. Start the server and approve access in your
+          browser.
+        </p>
+        <p>
+          Already connected? Use <strong>MCP: List Servers</strong> to find the
+          saved name and start or restart the server. Keep your existing name
+          and substitute it in this prompt in a new Agent chat.
+        </p>
+        <pre><code>Use the ticketconfig-hosted MCP server to list my ticketConfig projects without making changes. If unavailable, stop and tell me. Do not use GitHub Issues or the terminal.</code></pre>
+        <details>
+          <summary>Alternative setup for one workspace</summary>
+          <p>
+            Skip this if you added the server above. Merge this entry into
+            .vscode/mcp.json and select Start above the server.
+          </p>
+          <pre><code>{
   &quot;servers&quot;: {
     &quot;ticketconfig-hosted&quot;: {
       &quot;type&quot;: &quot;http&quot;,
@@ -62,6 +84,7 @@
     }
   }
 }</code></pre>
+        </details>
       </details>
       <details name="clients" id="gemini">
         <summary>Gemini CLI</summary>

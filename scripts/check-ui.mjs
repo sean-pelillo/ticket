@@ -349,11 +349,22 @@ try {
     .context()
     .grantPermissions(["clipboard-read", "clipboard-write"]);
   const hostedUrl = "https://ticket-mcp.sean-962.workers.dev/mcp";
+  assert.equal(
+    await guidePage.locator("#copilot pre code").first().textContent(),
+    hostedUrl,
+  );
+  assert.match(
+    await guidePage.locator("#copilot pre code").nth(1).textContent(),
+    /ticketconfig-hosted MCP server/,
+  );
   for (const [id, key] of [
     ["cursor", "mcpServers"],
     ["copilot", "servers"],
   ]) {
-    const snippet = await guidePage.locator(`#${id} pre code`).textContent();
+    const snippet = await guidePage
+      .locator(`#${id} pre code`)
+      .last()
+      .textContent();
     const server = JSON.parse(snippet)[key]["ticketconfig-hosted"];
     assert.equal(server.url, hostedUrl);
     if (id === "copilot") assert.equal(server.type, "http");

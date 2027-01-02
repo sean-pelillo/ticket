@@ -32,10 +32,12 @@ export const agentCatalog = [
     id: "copilot",
     name: "GitHub Copilot in VS Code",
     short: "GH",
-    setup: "Merge into .vscode/mcp.json and select Start above the server.",
+    setup:
+      "For this workspace, merge the entry into .vscode/mcp.json and select Start. Already connected? Run MCP: List Servers and use the saved name in the prompt below.",
     command:
       '{\n  "servers": {\n    "ticketconfig-hosted": {\n      "type": "http",\n      "url": "https://ticket-mcp.sean-962.workers.dev/mcp"\n    }\n  }\n}',
-    remove: "Remove the entry from .vscode/mcp.json.",
+    remove:
+      "Remove the server from the user or workspace MCP configuration where you added it.",
   },
   {
     id: "gemini",

@@ -269,7 +269,13 @@ export function AgentsDialog() {
                     Sign in with your ticketConfig account in the browser and
                     approve one project. Then ask your agent
                   </p>
-                  <CopyCommand text="List my ticketConfig projects without making changes." />
+                  <CopyCommand
+                    text={
+                      agent.id === "copilot"
+                        ? "Use the ticketconfig-hosted MCP server to list my ticketConfig projects without making changes. If unavailable, stop and tell me. Do not use GitHub Issues or the terminal."
+                        : "List my ticketConfig projects without making changes."
+                    }
+                  />
                   <details>
                     <summary>Disconnect</summary>
                     <p>

@@ -14,6 +14,14 @@ Ask the agent to “List ticketConfig projects without making changes.” Check 
 
 Revoke hosted access in Settings. Allow time for the change to propagate. Removing a server from a client only changes local configuration.
 
+## Copilot in VS Code
+
+Run `MCP: Add Server` from the Command Palette, choose HTTP, paste `https://ticket-mcp.sean-962.workers.dev/mcp` and name it `ticketconfig-hosted`. Start the server and authorize one project. Existing connections can keep their generated name. Find it with `MCP: List Servers`, restart if stopped and substitute the exact name in a new Agent chat.
+
+> Use the ticketconfig-hosted MCP server to list my ticketConfig projects without making changes. If unavailable, stop and tell me. Do not use GitHub Issues or the terminal.
+
+Check the returned project before requesting a write. A GitHub issue URL alone does not confirm ticket creation. Check the ticketConfig board for the new record.
+
 ## Local owner bridge
 
 This setup is for the owner of this deployment. The agent starts a local Node process over stdio. The bridge sends authenticated requests to the existing Worker at https://ticket.sean-962.workers.dev/mcp. Cloudflare AI chat runs separately and cannot invoke these tools.
