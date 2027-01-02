@@ -1,0 +1,10 @@
+{
+ "name":"ticket-mcp",
+ "main":"hosted/index.mjs",
+ "compatibility_date":"2026-12-17",
+ "workers_dev":true,
+ "preview_urls":false,
+ "kv_namespaces":[{"binding":"OAUTH_KV","id":"d93604634cbb453686619cfc9b8b656f"}],
+ "services":[{"binding":"APP","service":"ticket"}],
+ "ratelimits":[{"name":"LIMIT","namespace_id":"9001","simple":{"limit":90,"period":60}}]
+}
