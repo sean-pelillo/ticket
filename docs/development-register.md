@@ -64,6 +64,10 @@ Outstanding work has been imported into the owner’s ticketConfig project. Star
 - B009-02 **Blocked on sender verification:** Resend API access passed. No verified sending domain was found. [DNS and delivery checks](batch-009.md#remaining-email-dependency) are documented.
 - B009-03 **Done:** published the [user guide](https://ticket.sean-962.workers.dev/user-guide) with links from Settings and the agent connection guide.
 
+## Batch 009a — Hosted MCP and OAuth
+
+[Deployment and verification notes](batch-009a.md) cover browser authorization, project permissions, client compatibility and revocation.
+
 ## Batch 010 — Release validation
 
 - B010-01 **Remaining:** unit, integration, end-to-end, isolation, concurrency, accessibility, responsive and browser tests.
