@@ -17,6 +17,7 @@
   "main": "backend/worker.ts",
   "ai": {"binding":"AI","remote":true},
   "ratelimits":[{"name":"AI_LIMIT","namespace_id":"8001","simple":{"limit":6,"period":60}}],
+  "services": [{ "binding": "HOSTED_MCP", "service": "ticket-mcp" }],
   "vars": {
     "SUPABASE_URL": "https://hgqvpmwlxkxveflavkyb.supabase.co"
   }

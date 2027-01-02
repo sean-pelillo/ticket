@@ -37,6 +37,13 @@ export const storageKey = "sb-mock-auth-token";
 
 /** In-memory API used by browser tests; mirrors the Worker contract. */
 export function createMockBackend(fixture) {
+  let grants = [
+    {
+      id: "demo",
+      metadata: { name: "Example project", client: "Example client" },
+      scope: ["tickets:read"],
+    },
+  ];
   const state = structuredClone(fixture);
   state.connections = [];
   let forceUnauthorized = false;
@@ -69,6 +76,15 @@ export function createMockBackend(fixture) {
       return forceUnauthorized
         ? json(route, 401, { error: "Authentication required" })
         : json(route, 200, state);
+    if (path[1] === "agent-grants") {
+      if (method === "POST") {
+        grants = grants.filter(
+          (g) => g.id !== route.request().postDataJSON().grant,
+        );
+        return json(route, 200, { revoked: true });
+      }
+      return json(route, 200, grants);
+    }
     if (path[1] === "github" && path[2] === "sync")
       return forceUnauthorized
         ? json(route, 401, { error: "Session expired" })

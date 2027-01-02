@@ -1318,6 +1318,13 @@ export function useWorkspace() {
     saveSettings,
     saveFolder,
     refreshWorkspace,
+    async grants(grant) {
+      return apiRequest("/api/agent-grants", {
+        token: await accessTokenOrThrow(),
+        method: grant ? "POST" : "GET",
+        body: grant ? { grant } : undefined,
+      });
+    },
     retry,
   };
 }

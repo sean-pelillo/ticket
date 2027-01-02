@@ -6,6 +6,7 @@ import { handleMcp } from "./mcp";
 import { commands, runCommand, userClient, type Command } from "../shared/core";
 
 interface Env extends GitHubEnv, AssistantEnv {
+  HOSTED_MCP?: { fetch(request: Request): Promise<Response> };
   SUPABASE_URL: string;
   SUPABASE_PUBLISHABLE_KEY: string;
 }
@@ -73,6 +74,23 @@ export default {
       );
     }
     if (path[0] !== "api") return fail(404, "Not found");
+    if (
+      path.length === 2 &&
+      path[1] === "agent-grants" &&
+      ["GET", "POST"].includes(request.method)
+    ) {
+      if (!env.HOSTED_MCP) return fail(503, "Agent management unavailable");
+      return env.HOSTED_MCP.fetch(
+        new Request("https://ticket-mcp.sean-962.workers.dev/grants", {
+          method: request.method,
+          headers: {
+            authorization: "Bearer " + auth[1],
+            "content-type": "application/json",
+          },
+          body: request.method === "POST" ? request.body : undefined,
+        }),
+      );
+    }
     if (path[1] === "github")
       return github(request, env, verified.data.user.id, client);
     try {

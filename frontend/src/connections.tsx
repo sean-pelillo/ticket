@@ -1,3 +1,4 @@
+import { AgentGrants } from "./AgentGrants";
 import { useState } from "react";
 import { ticketFolder, folderHint } from "../../shared/folder";
 import { GitHubPicker } from "./GitHubPicker";
@@ -382,6 +383,7 @@ export function SettingsDialog() {
         </div>
         <div className="modal-body">
           <div className="form-field">
+            <AgentGrants />
             <label className="field-label">Connected repository</label>
             <div className="info-banner">
               <span

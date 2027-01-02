@@ -1,5 +1,6 @@
 /* global Response */
 import OAuthProvider, { OAuthError } from "@cloudflare/workers-oauth-provider";
+import { userClient } from "../shared/core.ts";
 import { handleMcp } from "../backend/mcp.ts";
 import { allowed } from "./policy.mjs";
 import { consent } from "./consent.mjs";
@@ -215,7 +216,20 @@ const provider = new OAuthProvider({
           const { id, name, repo, branch, folder } = await response.json();
           return json([{ id, name, repo, branch, folder }]);
         },
-        undefined,
+        async (agent) => {
+          const c = await config(env);
+          const db = userClient(
+            c.supabaseUrl,
+            c.supabasePublishableKey,
+            access,
+          );
+          const { error } = await db.from("agent_connections").upsert({
+            owner_id: ctx.auth.userId,
+            agent_id: agent,
+            last_seen: new Date().toISOString(),
+          });
+          if (error) throw error;
+        },
         grant,
       );
     },

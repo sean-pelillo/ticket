@@ -383,6 +383,12 @@ try {
     await p.getAttribute("#userGuideLink", "href"),
     "/user-guide.html",
   );
+  await click("manageGrants");
+  await p.getByText("Revoke access", { exact: true }).click();
+  await p.getByText("Confirm revocation", { exact: true }).click();
+  await p.getByText(/Access revoked/).waitFor();
+  await click("manageGrants");
+  await p.getByText(/No hosted authorizations/).waitFor();
   await fill("settingsFolderInput", "../invalid");
   await click("saveSettingsBtn");
   await p
