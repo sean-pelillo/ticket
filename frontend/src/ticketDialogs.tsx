@@ -249,7 +249,6 @@ export function TicketDetailDialog() {
     mode,
     statusClass,
     t,
-    run,
   } = useApp();
   if (!t) return null;
   const batchOptions = [
@@ -733,7 +732,7 @@ export function TicketDetailDialog() {
                     display: !agents.length ? "flex" : "none",
                   }}
                 >
-                  <span>No coding agents connected.</span>
+                  <span>Copy the prompt into your coding agent.</span>
                   <button
                     type="button"
                     className="btn btn-primary btn-sm"
@@ -749,12 +748,12 @@ export function TicketDetailDialog() {
                 <div
                   id="executeControlsBox"
                   style={{
-                    display: agents.length ? "flex" : "none",
+                    display: "flex",
                     flexDirection: "column",
                     gap: "10px",
                   }}
                 >
-                  <div className="form-field">
+                  <div className="form-field" hidden={!agents.length}>
                     <label className="field-label" htmlFor="executeAgentSelect">
                       Coding Agent
                     </label>
@@ -799,16 +798,7 @@ export function TicketDetailDialog() {
                     >
                       Copy Prompt
                     </button>
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      id="sendToAgentBtn"
-                      onClick={() => {
-                        run();
-                      }}
-                    >
-                      Send to Agent
-                    </button>
+                    <span>Paste into your agent to start.</span>
                   </div>
                 </div>
               </section>
@@ -1035,13 +1025,21 @@ export function TicketDetailDialog() {
                   className="input-control"
                   id="ticketAssistantInput"
                   placeholder="Ask about this ticket..."
+                  maxLength={1200}
                   autoComplete="off"
+                  aria-label="Ask about this ticket"
                 />
-                <button type="submit" className="btn btn-primary">
+                <button
+                  disabled={s.asking}
+                  type="submit"
+                  className="btn btn-primary"
+                >
                   Send
                 </button>
               </form>
-              <div className="assistant-footer">Simulated AI assistant</div>
+              <div className="assistant-footer">
+                Cloudflare AI · Check answers before use
+              </div>
             </div>
           </aside>
         </div>

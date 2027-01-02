@@ -96,6 +96,12 @@ export function createMockBackend(fixture) {
         })),
         branches: ["main", "feature/test"],
       });
+    if (path[3] === "assistant")
+      return route.fulfill({
+        status: 200,
+        contentType: "text/event-stream",
+        body: 'data: {"choices":[{"delta":{"content":"Review "}}]}\n\ndata: {"response":"blockers."}\n\ndata: [DONE]\n\n',
+      });
     if (path[1] !== "projects") return json(route, 404, { error: "Not found" });
     if (path.length === 2 && method === "GET")
       return json(route, 200, state.projects);

@@ -2,7 +2,7 @@
 
 ticketConfig is a ticket management platform for developers working with AI coding agents. It gives people and agents a shared view of what needs to happen, what’s in progress, and what must be finished before the next round of work begins.
 
-**Status** — This repository contains the React application converted from the [V0.2 prototype](./prototypes/v0.2.html). Authentication and workspace persistence connect to Supabase and the Cloudflare Worker. GitHub, coding-agent and assistant integrations are still planned or simulated. See the [project summary](./docs/project-summary.md) and [launch checklist](./docs/mvp-launch.md).
+**Status** — This repository contains the React application converted from the [V0.2 prototype](./prototypes/v0.2.html). Authentication and workspace persistence connect to Supabase and the Cloudflare Worker. GitHub sync is deployed. See [Workers AI](docs/batch-008.md) and [coding agent setup](docs/mcp-connection.md). See the [project summary](./docs/project-summary.md) and [launch checklist](./docs/mvp-launch.md).
 
 ## How batches work
 

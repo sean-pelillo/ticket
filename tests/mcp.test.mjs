@@ -3,10 +3,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { build } from "esbuild";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
@@ -75,6 +76,55 @@ test("MCP client discovers tools and forwards commands and errors to the API", a
       403,
     );
     await client.close();
+
+    // Bundle in isolation so the bridge can only read synthetic credentials.
+    await mkdir(join(dir, "scripts"));
+    await mkdir(join(dir, "docs"));
+    await writeFile(
+      join(dir, "docs/batch-004.md"),
+      'CF-Access-Client-Id="demo"\nCF-Access-Client-Secret="example"',
+    );
+    await writeFile(
+      join(dir, ".dev.vars.ticketconfig-session"),
+      JSON.stringify({
+        access_token: "test",
+        expires_at: Date.now() / 1000 + 60,
+      }),
+    );
+    const bridge = join(dir, "scripts/bridge.mjs");
+    await build({
+      entryPoints: ["scripts/ticketconfig-mcp.mjs"],
+      outfile: bridge,
+      bundle: true,
+      platform: "node",
+      format: "esm",
+      banner: {
+        js: `
+    import {handleMcp} from "../mcp.mjs";
+    globalThis.fetch=async(url,init)=>{
+      const request=new Request(url,init);
+      if(request.headers.get("authorization")!=="Bearer test"||request.headers.get("CF-Access-Client-Secret")!=="example"||init.redirect!=="error")throw Error();
+      return handleMcp(request,async()=>Response.json([{name:"Bridge project"}]));
+    };`,
+      },
+    });
+    const local = new Client({ name: "stdio-test", version: "1" });
+    try {
+      await local.connect(
+        new StdioClientTransport({ command: process.execPath, args: [bridge] }),
+      );
+      assert.equal((await local.listTools()).tools.length, 4);
+      const listed = await local.callTool({
+        name: "list_projects",
+        arguments: {},
+      });
+      assert.equal(
+        JSON.parse(listed.content[0].text)[0].name,
+        "Bridge project",
+      );
+    } finally {
+      await local.close();
+    }
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

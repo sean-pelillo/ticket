@@ -199,7 +199,8 @@ export function AgentsDialog() {
               Coding Agents
             </h2>
             <p className="modal-subtitle" id="agentsModalSubtitle">
-              Connect the coding agents you use for development.
+              Profiles are local preferences. Set up MCP separately in your
+              coding agent.
             </p>
           </div>
           <button
@@ -218,6 +219,21 @@ export function AgentsDialog() {
           id="agentsListView"
           style={{ display: !s.agentConfig ? "flex" : "none" }}
         >
+          <details>
+            <summary>Connect through MCP</summary>
+            <p>
+              From a trusted ticketConfig checkout, run{" "}
+              <code>node scripts/sign-in-owner.mjs</code> and then{" "}
+              <code>node scripts/agent-setup.mjs</code>. Follow the printed
+              setup for Codex, Claude Code, Cursor, VS Code Copilot or Gemini
+              CLI. Ask your agent to list ticketConfig projects to verify
+              access.
+            </p>
+            <p>
+              Agents can edit and delete tickets. Review tool requests before
+              approving them. The browser cannot start a local agent.
+            </p>
+          </details>
           <div className="agent-list" id="agentListContainer">
             <Agents />
           </div>
@@ -374,11 +390,12 @@ export function AgentsDialog() {
             className="btn btn-secondary"
             id="agentTestConnBtn"
             onClick={() => {
-              if (f.agentConfigCommand?.trim()) patch({ error: "tested" });
+              if (f.agentConfigCommand?.trim())
+                notify("Command entered. Connection has not been tested.");
               else notify("Enter a command first.");
             }}
           >
-            Test Connection
+            Check command field
           </button>
           <button
             type="button"
@@ -388,7 +405,7 @@ export function AgentsDialog() {
               saveAgent(true);
             }}
           >
-            Connect Agent
+            Save profile
           </button>
         </div>
       </div>

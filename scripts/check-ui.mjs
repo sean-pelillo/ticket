@@ -246,6 +246,10 @@ try {
   await click("toggleTicketAssistantBtn");
   await fill("ticketAssistantInput", "What is left?");
   await submit("ticketAssistantForm");
+  await p
+    .locator("#ticketAssistantMessages")
+    .getByText("Review blockers.")
+    .waitFor();
   await p.locator("#ticketAssistantMessages .chat-msg.user").waitFor();
   await click("closeTicketAssistantBtn");
   await choose(p, "detailStatusSelect", "Done");
@@ -308,6 +312,7 @@ try {
   await click("aiLauncherBtn");
   await fill("assistantInput", "Any blockers?");
   await submit("assistantForm");
+  await p.locator("#assistantMessages").getByText("Review blockers.").waitFor();
   await p.locator("#assistantMessages .user").waitFor();
   await p.reload();
   await p.locator(".ticket-card").first().waitFor();

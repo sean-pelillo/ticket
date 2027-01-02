@@ -324,7 +324,7 @@ export function Agents() {
                 "status-badge " + (a.connected ? "status-done" : "status-todo")
               }
             >
-              {a.connected ? "Connected" : "Not connected"}
+              {a.connected ? "Configured" : "Not configured"}
             </span>
           </div>
           <div className="agent-desc">{a.description}</div>
@@ -337,7 +337,7 @@ export function Agents() {
         data-agent-action={a.id}
         onClick={() => configure(a)}
       >
-        {a.connected ? "Manage" : "Connect"}
+        {a.connected ? "Manage" : "Configure"}
       </button>
     </div>
   ));
@@ -1074,20 +1074,25 @@ export function Account({ gate = false }: { gate?: boolean }) {
 }
 export function Messages({ scoped }: { scoped: boolean }) {
   const { s, chatKey } = useApp();
-  const messages = scoped ? s.ticketChats[chatKey] || [] : s.messages;
+  const messages = s.ticketChats[scoped ? chatKey : s.activeProjectId] || [];
   const end = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const box = end.current?.parentElement;
     if (box) box.scrollTop = box.scrollHeight;
-  }, [messages.length]);
+  }, [messages]);
   return (
     <>
       <div className="chat-msg assistant">
-        Simulated AI assistant · Ask about{" "}
+        Cloudflare AI · Read-only · Ask one question at a time about{" "}
         {scoped ? "this ticket" : "tickets, batches or blockers"}.
       </div>
       {messages.map((m, i) => (
-        <div key={i} className={"chat-msg " + m.role}>
+        <div
+          key={i}
+          style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
+          aria-live={m.role === "assistant" && !s.asking ? "polite" : "off"}
+          className={"chat-msg " + m.role}
+        >
           {m.text}
         </div>
       ))}

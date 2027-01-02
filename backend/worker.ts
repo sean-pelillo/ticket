@@ -1,8 +1,9 @@
+import { assist, type AssistantEnv } from "./assistant";
 import { github, type GitHubEnv } from "./github";
 import { handleMcp } from "./mcp";
 import { commands, runCommand, userClient, type Command } from "../shared/core";
 
-interface Env extends GitHubEnv {
+interface Env extends GitHubEnv, AssistantEnv {
   SUPABASE_URL: string;
   SUPABASE_PUBLISHABLE_KEY: string;
 }
@@ -112,6 +113,18 @@ export default {
       }
       const id = path[2];
       if (!id || !uuid.test(id)) return fail(404, "Not found");
+      if (
+        path.length === 4 &&
+        path[3] === "assistant" &&
+        request.method === "POST"
+      )
+        return assist(
+          env,
+          client,
+          verified.data.user.id,
+          id,
+          await readBody(request),
+        );
       if (path.length === 3 && request.method === "GET") {
         const result = await client
           .from("projects")

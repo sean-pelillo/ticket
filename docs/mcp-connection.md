@@ -1,9 +1,20 @@
-# Connect Codex to ticketConfig
+# Connect coding agents to ticketConfig
 
-Run `node scripts/sign-in-owner.mjs` in a terminal to sign in as the ticketConfig owner. The password is not stored. This writes a short-lived Supabase access token to `.dev.vars.ticketconfig-session`, an ignored file with restricted permissions. The sign-in helper requires the Supabase CLI to be authenticated to the linked project.
+This setup is for the owner of this deployment. The agent starts a local Node process over stdio. The bridge sends authenticated requests to the existing Worker at https://ticket.sean-962.workers.dev/mcp. Cloudflare AI chat runs separately and cannot invoke these tools.
 
-Keep the Cloudflare Access Client ID and Client Secret in the locally excluded, private `docs/batch-004.md` file as `CF-Access-Client-Id` and `CF-Access-Client-Secret` assignments. Never commit or publish this file. Cloudflare Access must have an enabled service token and an application Service Auth policy matching it.
+1. Use a trusted checkout with Node 22 or newer and run `npm ci`. Keep the Access service token in the private, Git-excluded docs/batch-004.md file as quoted CF-Access-Client-Id and CF-Access-Client-Secret assignments. Check the exclusion with `git check-ignore docs/batch-004.md` before storing credentials. The Access application needs a matching Service Auth policy.
+2. Authenticate the Supabase CLI to the linked project. Run `node scripts/sign-in-owner.mjs` interactively. It stores only a short-lived session in the ignored .dev.vars.ticketconfig-session file.
+3. Run `node scripts/agent-setup.mjs` to print commands and JSON with absolute paths for this computer. Choose one setup below. The generator never installs anything or prints credentials.
+4. Restart the client and ask it to list ticketConfig projects without making changes. Verify the project name before requesting its tickets. On expiry repeat sign-in and reconnect. The bridge reads credentials on each request.
 
-From the project directory, launch `node scripts/codex-ticketconfig.mjs` to open the Codex CLI with the remote MCP connection. Arguments after the script are passed through to Codex, for example `node scripts/codex-ticketconfig.mjs exec 'List my ticketConfig projects'`. The launcher supplies credentials through the child process environment; software running in that environment may be able to read them. Use only trusted tools and processes. Codex may ask for approval before running MCP tools.
+| Client                                                                                            | Setup                                                                                                      |
+| ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Codex CLI                                                                                         | Use `node scripts/codex-ticketconfig.mjs` for one session or the generated user-wide registration command. |
+| [Claude Code](https://code.claude.com/docs/en/mcp)                                                | Run the generated local registration from the target project. Check with `claude mcp list`.                |
+| [Cursor](https://cursor.com/docs/context/mcp)                                                     | Merge the generated mcpServers entry into .cursor/mcp.json in a trusted project.                           |
+| [GitHub Copilot in VS Code](https://code.visualstudio.com/docs/copilot/customization/mcp-servers) | Merge the servers entry into .vscode/mcp.json and start the server from MCP configuration.                 |
+| [Gemini CLI](https://geminicli.com/docs/tools/mcp-server/)                                        | Merge the mcpServers entry into ~/.gemini/settings.json.                                                   |
 
-The token is not automatically refreshed. When the launcher reports an expired session, sign in again. This configures the launched CLI process, not the Codex desktop app or other terminals. The MCP endpoint uses both Cloudflare Access and the Supabase user session, and its operations share the API's owner checks and database rules.
+The server exposes list_projects, list_records, create_project and run_command. Access covers the signed-in owner's projects, including edits and deletions. Use trusted clients and review tool approvals. A local process with filesystem access may read private files. Remove the entry from the client to disconnect, delete the saved session to stop future local requests and revoke compromised credentials.
+
+The browser's profiles are session preferences only. Copy a ticket prompt into an agent to begin work. MCP lets that agent read or update tickets. Starting a local process directly from the website would require a separate authorized runner.

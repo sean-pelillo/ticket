@@ -1,3 +1,4 @@
+import { ask } from "./ask";
 /* global window,document,navigator,structuredClone,HTMLElement */
 import { useState, useEffect, useRef } from "react";
 import { initialState, selectors, ONBOARDING_STEPS } from "./model";
@@ -950,7 +951,9 @@ export function useWorkspace() {
       d.agentConfig = false;
     });
     if (enabled) complete("agent");
-    notify(enabled ? "Agent connected (simulation)" : "Agent disconnected");
+    notify(
+      enabled ? "Agent profile saved for this session" : "Profile disabled",
+    );
   }
   async function githubRequest(action, body = {}) {
     return apiRequest("/api/github/" + action, {
@@ -1074,32 +1077,50 @@ export function useWorkspace() {
     }
   }
   const chatKey = s.activeProjectId + "/" + s.activeTicketId;
-  function send(scoped, text) {
-    if (!text.trim()) return;
-    const reply = scoped
-      ? helpers.buildTicketAiResponse(t, text)
-      : helpers.buildSimulatedAiResponse(text);
+  const inFlight = useRef(false);
+  async function send(scoped, text) {
+    if (!text.trim() || inFlight.current) return;
+    if (!project || (scoped && !t?.dbId))
+      return notify("Open a saved project or ticket first.");
+    const user = userRef.current;
+    const key = scoped ? chatKey : project.id;
+    inFlight.current = true;
     update((d) => {
-      const messages = scoped ? (d.ticketChats[chatKey] ??= []) : d.messages;
-      messages.push({ role: "user", text }, { role: "assistant", text: reply });
+      d.asking = true;
+      const chat = (d.ticketChats[key] ??= []);
+      chat.push(
+        { role: "user", text },
+        { role: "assistant", text: "Thinking…" },
+      );
+      if (chat.length > 40) chat.splice(0, chat.length - 40);
     });
+    function render(answer) {
+      if (userRef.current !== user) return;
+      update((d) => {
+        const last = d.ticketChats[key]?.at(-1);
+        if (last) last.text = answer;
+      });
+    }
+    try {
+      const token = await accessTokenOrThrow();
+      if (userRef.current === user)
+        render(
+          await ask(
+            project.id,
+            token,
+            text,
+            scoped ? t.dbId : undefined,
+            render,
+          ),
+        );
+    } catch {
+      render("AI assistant unavailable. Try again later.");
+    } finally {
+      inFlight.current = false;
+      patch({ asking: false });
+    }
   }
   const prompt = t ? helpers.generateExecutionPrompt(t, s.executeMode) : "";
-  async function run() {
-    if (!t || !project) return;
-    const agent =
-      agents.find((x) => x.id === f.executeAgentSelect) || agents[0];
-    if (!agent) return notify("Connect a coding agent first.");
-    const ok = await editTicket(
-      t,
-      {
-        status: "In Progress",
-        execution: { state: "Running", agentId: agent.id },
-      },
-      "Sent task to " + agent.name + " (simulation)",
-    );
-    if (ok) notify("Task started (simulation)");
-  }
   async function copy() {
     try {
       await navigator.clipboard.writeText(f.executePromptTextarea ?? prompt);
@@ -1247,7 +1268,6 @@ export function useWorkspace() {
     send,
     chatKey,
     prompt,
-    run,
     copy,
     mode,
     setup,

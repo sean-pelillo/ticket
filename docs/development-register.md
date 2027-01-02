@@ -55,8 +55,8 @@ Outstanding work has been imported into the owner’s ticketConfig project. Star
 ## Batch 008 — Cloudflare AI assistant
 
 - B008-01 **Done:** simulated assistant interface exists in prototype.
-- B008-02 **Remaining:** server-side Cloudflare AI integration with authorized context, usage safeguards, errors and graceful unavailability.
-- **Dependency:** Cloudflare AI account ID and API token are configured as GitHub secrets; runtime binding and live validation remain outstanding.
+- B008-02 **Implemented:** [read-only streaming assistant](batch-008.md) with owner-scoped context, usage limits and failure handling.
+- **Dependency:** Remote inference verified with synthetic data. Production rollout and signed-in smoke testing remain.
 
 ## Batch 009 — Onboarding, settings, email and guide
 

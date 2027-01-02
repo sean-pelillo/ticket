@@ -120,9 +120,14 @@ export function Dock() {
                 id="assistantInput"
                 aria-label="Ask the AI assistant"
                 placeholder="Ask about batches, tickets, blockers..."
+                maxLength={1200}
                 autoComplete="off"
               />
-              <button type="submit" className="btn btn-primary">
+              <button
+                disabled={s.asking}
+                type="submit"
+                className="btn btn-primary"
+              >
                 Send
               </button>
             </form>
