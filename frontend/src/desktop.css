@@ -1024,3 +1024,22 @@
   cursor: pointer;
   color: var(--accent-primary);
 }
+.agent-command {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 8px;
+  padding: 10px;
+  background: var(--bg-subtle);
+  border-radius: 6px;
+}
+.agent-command pre {
+  min-width: min(190px, 100%);
+  flex: 1;
+  margin: 0;
+  padding: 4px;
+  overflow-wrap: anywhere;
+}
+.agent-command button {
+  min-height: 44px;
+}

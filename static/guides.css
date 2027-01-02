@@ -122,3 +122,34 @@ h2 {
     font-size: 14px;
   }
 }
+pre {
+  display: flex;
+  gap: 12px;
+  align-items: start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+pre code {
+  flex: 1;
+  min-width: min(240px, 100%);
+  padding-block: 10px;
+}
+pre button {
+  cursor: pointer;
+  font: 600 14px system-ui;
+  color: #0052cc;
+  background: white;
+  min-height: 44px;
+  border: 1px solid #b7c5da;
+  border-radius: 5px;
+  padding: 0 14px;
+}
+pre button:hover {
+  background: #e9f2ff;
+}
+pre button:active {
+  background: #cfe1fd;
+}
+pre button:focus-visible {
+  outline: 3px solid #0052cc;
+}

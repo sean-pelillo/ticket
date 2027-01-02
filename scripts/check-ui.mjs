@@ -345,6 +345,16 @@ try {
   await guidePage
     .getByRole("heading", { name: "Agent connection guide" })
     .waitFor();
+  await guidePage
+    .context()
+    .grantPermissions(["clipboard-read", "clipboard-write"]);
+  await guidePage.locator("#codex summary").click();
+  await guidePage.locator("#codex button").first().click();
+  await guidePage.getByText("✓ Copied", { exact: true }).waitFor();
+  assert.equal(
+    await guidePage.evaluate(() => window.navigator.clipboard.readText()),
+    "codex mcp add ticketconfig-hosted --url https://ticket-mcp.sean-962.workers.dev/mcp",
+  );
   for (const width of [320, 375, 414, 768, 1024, 1440]) {
     await guidePage.setViewportSize({ width, height: 800 });
     assert.ok(
@@ -368,6 +378,12 @@ try {
   );
   await guidePage.close();
   await p.click('[data-agent-action="codex"]');
+  await p.locator(".agent-command button").first().click();
+  await p.getByText("✓ Copied", { exact: true }).waitFor();
+  assert.equal(
+    await p.evaluate(() => window.navigator.clipboard.readText()),
+    "codex mcp add ticketconfig-hosted --url https://ticket-mcp.sean-962.workers.dev/mcp",
+  );
   await p.getByText("No connection recorded", { exact: true }).waitFor();
   backend.state.connections = [
     { agent_id: "codex", last_seen: new Date().toISOString() },

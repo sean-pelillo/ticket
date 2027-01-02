@@ -165,6 +165,31 @@ export function GitHubDialog() {
     </div>
   );
 }
+function CopyCommand({ text }: { text: string }) {
+  const [label, setLabel] = useState("Copy");
+  return (
+    <div className="agent-command">
+      <pre>
+        <code>{text}</code>
+      </pre>
+      <button
+        className="btn btn-secondary"
+        aria-live="polite"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(text);
+            setLabel("✓ Copied");
+          } catch {
+            setLabel("Copy manually");
+          }
+          setTimeout(() => setLabel("Copy"), 2000);
+        }}
+      >
+        {label}
+      </button>
+    </div>
+  );
+}
 export function AgentsDialog() {
   const { s, close, refreshWorkspace, project, complete } = useApp();
   const [selected, select] = useState("");
@@ -219,8 +244,8 @@ export function AgentsDialog() {
               <div className="agent-account">
                 <strong>{s.account.email}</strong>
                 <br />
-                {project?.name || "No active project"} · MCP access covers all
-                your projects.
+                {project?.name || "No active project"} · Choose one project
+                during hosted sign-in.
               </div>
               {s.agentStatusUnavailable && (
                 <p role="alert">
@@ -232,31 +257,31 @@ export function AgentsDialog() {
                   <p role="status">
                     {!s.agentStatusUnavailable && status(agent.lastSeen)}
                   </p>
-                  <ol>
-                    <li>
-                      In your trusted ticketConfig checkout, sign in with the
-                      account above. The setup guide lists prerequisites.
-                      <pre>
-                        node scripts/sign-in-owner.mjs{"\n"}node
-                        scripts/agent-setup.mjs
-                      </pre>
-                    </li>
-                    <li>{agent.setup}</li>
-                    <li>
-                      Ask your agent to list ticketConfig projects without
-                      making changes. Refresh here and check the connection
-                      time.
-                    </li>
-                  </ol>
+                  <p>{agent.setup}</p>
+                  <CopyCommand text={agent.command} />
+                  {agent.id === "codex" && (
+                    <details>
+                      <summary>Browser didn’t open?</summary>
+                      <CopyCommand text="codex mcp login ticketconfig-hosted" />
+                    </details>
+                  )}
+                  <p>
+                    Sign in with your ticketConfig account in the browser and
+                    approve one project. Then ask your agent
+                  </p>
+                  <CopyCommand text="List my ticketConfig projects without making changes." />
                   <details>
-                    <summary>Reconnect or disconnect</summary>
+                    <summary>Disconnect</summary>
                     <p>
-                      For expired sessions, rerun the sign-in command and
-                      restart the MCP server. Check that the account matches.
+                      Revoke access in Settings → Manage agent access. Remove
+                      the server in your client.
                     </p>
-                    <p>
-                      {agent.remove} The last connection time remains visible.
-                    </p>
+                    {agent.remove.startsWith("codex") ||
+                    agent.remove.startsWith("claude") ? (
+                      <CopyCommand text={agent.remove} />
+                    ) : (
+                      <p>{agent.remove}</p>
+                    )}
                   </details>
                 </section>
               ) : (

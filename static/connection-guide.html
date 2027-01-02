@@ -14,84 +14,98 @@
     <main>
       <h1>Agent connection guide</h1>
       <p>
-        Use MCP to let your coding agent read and update ticketConfig tickets.
-        To share just one task, use <strong>Copy Prompt</strong> on the ticket
-        and paste it into your agent.
+        Connect a coding agent to one ticketConfig project. You’ll sign in
+        through your browser with your ticketConfig email and password.
       </p>
-      <h2>1. Sign in from the terminal</h2>
+      <h2>1. Choose your agent</h2>
       <p>
-        For deployment owners with Node.js 22+ and private Cloudflare Access
-        credentials. In your trusted ticketConfig checkout, run
+        Already added the server? Go to
+        <a href="#verify">Check the connection</a>.
       </p>
-      <pre><code>npm ci
-node scripts/sign-in-owner.mjs
-node scripts/agent-setup.mjs</code></pre>
-      <p>
-        The last command prints setup instructions for your computer. It doesn’t
-        install anything.
-      </p>
-      <h2>2. Choose your agent</h2>
-      <details>
+      <details name="clients" id="codex">
         <summary>Codex</summary>
         <p>
-          Run the printed <code>codex mcp add</code> command. For one session
-          only, run <code>node scripts/codex-ticketconfig.mjs</code> instead.
+          Run in your terminal. If the browser does not open, use the login
+          command below.
         </p>
+        <pre><code>codex mcp add ticketconfig-hosted --url https://ticket-mcp.sean-962.workers.dev/mcp</code></pre>
+        <p>Only if sign-in didn’t open automatically</p>
+        <pre><code>codex mcp login ticketconfig-hosted</code></pre>
       </details>
-      <details>
+      <details name="clients" id="claude-code">
         <summary>Claude Code</summary>
         <p>
-          In the project you want to work on, run the printed
-          <code>claude mcp add</code> command. Check it with
-          <code>claude mcp list</code>.
+          Run in your project. In Claude Code, open /mcp, select
+          ticketconfig-hosted and authenticate.
         </p>
+        <pre><code>claude mcp add --transport http --scope local ticketconfig-hosted https://ticket-mcp.sean-962.workers.dev/mcp</code></pre>
       </details>
-      <details>
+      <details name="clients" id="cursor">
         <summary>Cursor</summary>
-        <p>
-          Merge the printed <code>mcpServers</code> entry into
-          <code>.cursor/mcp.json</code> in your project.
-        </p>
+        <p>Merge into .cursor/mcp.json and enable the server in Cursor.</p>
+        <pre><code>{
+  &quot;mcpServers&quot;: {
+    &quot;ticketconfig-hosted&quot;: {
+      &quot;url&quot;: &quot;https://ticket-mcp.sean-962.workers.dev/mcp&quot;
+    }
+  }
+}</code></pre>
       </details>
-      <details>
+      <details name="clients" id="copilot">
         <summary>GitHub Copilot in VS Code</summary>
-        <p>
-          Merge the printed <code>servers</code> entry into
-          <code>.vscode/mcp.json</code>. Select <strong>Start</strong> above the
-          server in VS Code.
-        </p>
+        <p>Merge into .vscode/mcp.json and select Start above the server.</p>
+        <pre><code>{
+  &quot;servers&quot;: {
+    &quot;ticketconfig-hosted&quot;: {
+      &quot;type&quot;: &quot;http&quot;,
+      &quot;url&quot;: &quot;https://ticket-mcp.sean-962.workers.dev/mcp&quot;
+    }
+  }
+}</code></pre>
       </details>
-      <details>
+      <details name="clients" id="gemini">
         <summary>Gemini CLI</summary>
         <p>
-          Merge the printed <code>mcpServers</code> entry into
-          <code>~/.gemini/settings.json</code>.
+          Merge into ~/.gemini/settings.json and restart Gemini CLI. Use /mcp
+          auth ticketconfig-hosted if prompted.
         </p>
+        <pre><code>{
+  &quot;mcpServers&quot;: {
+    &quot;ticketconfig-hosted&quot;: {
+      &quot;httpUrl&quot;: &quot;https://ticket-mcp.sean-962.workers.dev/mcp&quot;
+    }
+  }
+}</code></pre>
       </details>
-      <h2>3. Check the connection</h2>
+      <details name="clients" id="other">
+        <summary>Other MCP client</summary>
+        <p>Choose Streamable HTTP with OAuth and enter the server URL.</p>
+        <pre><code>https://ticket-mcp.sean-962.workers.dev/mcp</code></pre>
+      </details>
+      <h2>2. Approve access</h2>
       <p>
-        Restart your agent and ask
-        <strong
-          >“List my ticketConfig projects without changing anything.”</strong
-        >
-        Check the project name before starting work.
+        Check the client and callback address. Choose the project your agent can
+        access. Uncheck editing for read-only access. Deletion is off by
+        default.
       </p>
       <p>
-        If your session expires, rerun
-        <code>node scripts/sign-in-owner.mjs</code> and reconnect.
+        Only approve a connection you started. Keep passwords out of your
+        terminal and agent chat.
       </p>
+      <h2 id="verify">3. Check the connection</h2>
+      <p>Paste this into your agent.</p>
+      <pre><code>List my ticketConfig projects without making changes.</code></pre>
       <p>
-        In <strong>Connect AI</strong>, choose your agent and select
-        <strong>Refresh</strong>. Check the last connection time. To stop all
-        local agents using your saved session, run
-        <code>node scripts/sign-out-agent.mjs</code>.
+        Check that the response lists only your approved project. In
+        <strong>Connect AI</strong>, refresh to see the last connection time.
       </p>
       <aside>
-        Agents can edit and delete tickets across your projects. Review tool
-        requests before approving them. Keep credentials and local settings out
-        of Git.
+        To disconnect, go to <strong>Settings → Manage agent access</strong> and
+        revoke access. Changes may take a minute to appear. Remove any older
+        local bridge separately. Its permissions are independent.
       </aside>
       <p><a href="/user-guide.html">Read the ticketConfig user guide</a></p>
     </main>
+    <script src="/guide-copy.js" defer></script>
   </body>
 </html>

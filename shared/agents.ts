@@ -3,49 +3,57 @@ export const agentCatalog = [
     id: "codex",
     name: "Codex",
     short: "CX",
-    setup: "Run the printed codex mcp add command, then restart Codex.",
-    remove: "Run codex mcp remove ticketconfig.",
+    setup:
+      "Run in your terminal. If the browser does not open, use the login command below.",
+    command:
+      "codex mcp add ticketconfig-hosted --url https://ticket-mcp.sean-962.workers.dev/mcp",
+    remove: "codex mcp remove ticketconfig-hosted",
   },
   {
     id: "claude-code",
     name: "Claude Code",
     short: "CC",
     setup:
-      "Run the printed claude mcp add command in your project, then run claude mcp list.",
-    remove: "Run claude mcp remove ticketconfig --scope local in your project.",
+      "Run in your project. In Claude Code, open /mcp, select ticketconfig-hosted and authenticate.",
+    command:
+      "claude mcp add --transport http --scope local ticketconfig-hosted https://ticket-mcp.sean-962.workers.dev/mcp",
+    remove: "claude mcp remove ticketconfig-hosted --scope local",
   },
   {
     id: "cursor",
     name: "Cursor",
     short: "CU",
-    setup:
-      "Merge the mcpServers entry into .cursor/mcp.json and enable ticketconfig in Cursor.",
-    remove: "Remove ticketconfig from .cursor/mcp.json.",
+    setup: "Merge into .cursor/mcp.json and enable the server in Cursor.",
+    command:
+      '{\n  "mcpServers": {\n    "ticketconfig-hosted": {\n      "url": "https://ticket-mcp.sean-962.workers.dev/mcp"\n    }\n  }\n}',
+    remove: "Remove the entry from .cursor/mcp.json.",
   },
   {
     id: "copilot",
-    name: "GitHub Copilot",
+    name: "GitHub Copilot in VS Code",
     short: "GH",
-    setup:
-      "Merge the servers entry into .vscode/mcp.json and select Start above ticketconfig.",
-    remove:
-      "Stop ticketconfig in VS Code and remove its .vscode/mcp.json entry.",
+    setup: "Merge into .vscode/mcp.json and select Start above the server.",
+    command:
+      '{\n  "servers": {\n    "ticketconfig-hosted": {\n      "type": "http",\n      "url": "https://ticket-mcp.sean-962.workers.dev/mcp"\n    }\n  }\n}',
+    remove: "Remove the entry from .vscode/mcp.json.",
   },
   {
     id: "gemini",
     name: "Gemini CLI",
     short: "GE",
     setup:
-      "Merge the mcpServers entry into ~/.gemini/settings.json and restart Gemini CLI.",
-    remove: "Remove ticketconfig from ~/.gemini/settings.json.",
+      "Merge into ~/.gemini/settings.json and restart Gemini CLI. Use /mcp auth ticketconfig-hosted if prompted.",
+    command:
+      '{\n  "mcpServers": {\n    "ticketconfig-hosted": {\n      "httpUrl": "https://ticket-mcp.sean-962.workers.dev/mcp"\n    }\n  }\n}',
+    remove: "Remove the entry from Gemini settings.",
   },
   {
     id: "other",
     name: "Other MCP client",
     short: "M",
-    setup:
-      "Add the printed Node command and arguments to a trusted stdio MCP client. Restart the client.",
-    remove: "Remove the ticketconfig server from the client's settings.",
+    setup: "Choose Streamable HTTP with OAuth and enter the server URL.",
+    command: "https://ticket-mcp.sean-962.workers.dev/mcp",
+    remove: "Remove the server in your client.",
   },
 ];
 
