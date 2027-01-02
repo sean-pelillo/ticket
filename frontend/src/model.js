@@ -1,3 +1,4 @@
+import { agentCatalog } from "../../shared/agents";
 export function initialState() {
   return {
     syncPreview: null,
@@ -52,29 +53,8 @@ export function initialState() {
     nextTicketNum: 1,
     activeTicketId: null,
     executeMode: "start",
-    editingAgentId: null,
-    agents: [
-      {
-        id: "codex",
-        name: "Codex",
-        short: "CX",
-        description: "OpenAI terminal coding agent.",
-        connected: false,
-        method: "Local CLI",
-        command: "codex",
-        directory: "~/projects/ticket",
-      },
-      {
-        id: "claude-code",
-        name: "Claude Code",
-        short: "CC",
-        description: "Anthropic agentic CLI.",
-        connected: false,
-        method: "Local CLI",
-        command: "claude",
-        directory: "~/projects/ticket",
-      },
-    ],
+    agents: agentCatalog.map((agent) => ({ ...agent, lastSeen: "" })),
+    agentStatusUnavailable: false,
     /** @type {import('./types').Ticket[]} */ tickets: [],
     /** @type {import('./types').Project[]} */ projects: [],
     batchOpen: false,
@@ -87,7 +67,6 @@ export function initialState() {
     syncing: false,
     editing: false,
     verified: false,
-    agentConfig: false,
     signup: false,
     passwordRecovery: false,
     authDismissed: false,

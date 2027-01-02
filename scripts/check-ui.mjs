@@ -338,9 +338,16 @@ try {
   }
   await guidePage.close();
   await p.click('[data-agent-action="codex"]');
+  await p.getByText("No connection recorded", { exact: true }).waitFor();
+  backend.state.connections = [
+    { agent_id: "codex", last_seen: new Date().toISOString() },
+  ];
   await click("agentTestConnBtn");
-  await click("agentConnectSaveBtn");
-  await esc();
+  await p.getByText(/Last MCP connection/).waitFor();
+  await click("agentDoneBtn");
+  await p
+    .locator('[data-onboarding-step="agent"].done')
+    .waitFor({ state: "attached" });
   await click("openSettingsBtn");
   await fill("settingsFolderInput", "../invalid");
   await click("saveSettingsBtn");

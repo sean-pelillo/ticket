@@ -145,7 +145,7 @@ export function Header() {
           id="openAgentsBtn"
           aria-label="Connect AI"
           onClick={() => {
-            open("agentsModalBackdrop", { agentConfig: false });
+            open("agentsModalBackdrop");
           }}
           data-tooltip="Connect AI tools"
           data-tooltip-pos="bottom"

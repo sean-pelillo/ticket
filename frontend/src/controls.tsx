@@ -310,38 +310,6 @@ export function Checks() {
       ))
     : "No acceptance criteria yet.";
 }
-export function Agents() {
-  const { s, configure } = useApp();
-  return s.agents.map((a) => (
-    <div className="agent-row" key={a.id}>
-      <div className="agent-info">
-        <div className="agent-icon-box">{a.short}</div>
-        <div>
-          <div className="agent-name">
-            <span>{a.name}</span>
-            <span
-              className={
-                "status-badge " + (a.connected ? "status-done" : "status-todo")
-              }
-            >
-              {a.connected ? "Configured" : "Not configured"}
-            </span>
-          </div>
-          <div className="agent-desc">{a.description}</div>
-        </div>
-      </div>
-      <button
-        className={
-          "btn btn-sm " + (a.connected ? "btn-secondary" : "btn-primary")
-        }
-        data-agent-action={a.id}
-        onClick={() => configure(a)}
-      >
-        {a.connected ? "Manage" : "Configure"}
-      </button>
-    </div>
-  ));
-}
 export function Steps() {
   const { s, steps, setup } = useApp();
   return steps.map((step) => (
@@ -421,7 +389,7 @@ export function Guide() {
         <>
           <button
             className="btn btn-primary"
-            onClick={() => open("agentsModalBackdrop", { agentConfig: false })}
+            onClick={() => open("agentsModalBackdrop")}
           >
             Connect a coding agent
           </button>

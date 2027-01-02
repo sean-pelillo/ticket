@@ -738,7 +738,7 @@ export function TicketDetailDialog() {
                     className="btn btn-primary btn-sm"
                     id="executeConnectAgentBtn"
                     onClick={() => {
-                      open("agentsModalBackdrop", { agentConfig: false });
+                      open("agentsModalBackdrop");
                     }}
                   >
                     Connect Agent

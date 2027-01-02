@@ -235,7 +235,23 @@ export function useWorkspace() {
       const projects = mapWorkspace(payload);
       if (!projects.length && window.location.hash !== "#projects")
         window.history.replaceState(null, "", "#projects");
-      set((prev) => hydrateState(prev, projects, preferredProjectId));
+      set((prev) => {
+        const next = hydrateState(prev, projects, preferredProjectId);
+        const records = payload.connections;
+        next.agentStatusUnavailable = !Array.isArray(records);
+        next.agents = prev.agents.map((agent) => ({
+          ...agent,
+          lastSeen:
+            records?.find((row) => row.agent_id === agent.id)?.last_seen || "",
+        }));
+        const verified = next.agents.some((a) => a.lastSeen);
+        next.onboarding = {
+          ...next.onboarding,
+          steps: { ...next.onboarding.steps, agent: verified },
+        };
+        if (verified) next.onboarding.agentSkipped = false;
+        return next;
+      });
       return projects;
     } catch (error) {
       if (userRef.current !== requestedUser) return null;
@@ -496,7 +512,7 @@ export function useWorkspace() {
     g = s.github,
     t = s.tickets.find((x) => x.id === s.activeTicketId),
     top = s.dialogs.at(-1);
-  const agents = s.agents.filter((a) => a.connected);
+  const agents = s.agents;
   const unbatched = s.tickets.filter(
     (x) => !batches.some((b) => b.id === x.batchId),
   );
@@ -955,49 +971,6 @@ export function useWorkspace() {
       await handleError(error);
     }
   }
-  function configure(a) {
-    patch({
-      agentConfig: true,
-      editingAgentId: a?.id,
-      fields: {
-        ...f,
-        agentConfigName: a?.name || "",
-        agentConfigCommand: a?.command || "",
-        agentConfigDir: a?.directory || "",
-        agentConfigMethod: a?.method || "Local CLI",
-      },
-      error: "",
-    });
-  }
-  function saveAgent(enabled) {
-    const name = f.agentConfigName.trim();
-    if (enabled && (!name || !f.agentConfigCommand.trim()))
-      return notify("Enter a name and command.");
-    const id = s.editingAgentId || "custom-" + Date.now();
-    update((d) => {
-      let agent = d.agents.find((x) => x.id === id);
-      if (!agent) {
-        agent = {
-          id,
-          short: name.slice(0, 2).toUpperCase(),
-          description: "Custom coding agent",
-        };
-        d.agents.push(agent);
-      }
-      Object.assign(agent, {
-        name,
-        command: f.agentConfigCommand,
-        directory: f.agentConfigDir,
-        method: f.agentConfigMethod,
-        connected: enabled,
-      });
-      d.agentConfig = false;
-    });
-    if (enabled) complete("agent");
-    notify(
-      enabled ? "Agent profile saved for this session" : "Profile disabled",
-    );
-  }
   async function githubRequest(action, body = {}) {
     return apiRequest("/api/github/" + action, {
       method: "POST",
@@ -1311,8 +1284,6 @@ export function useWorkspace() {
     saveBatch,
     remove,
     confirm,
-    configure,
-    saveAgent,
     githubRequest,
     connectRepo,
     disconnectGithub,

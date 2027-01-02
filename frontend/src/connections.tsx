@@ -3,7 +3,7 @@ import { ticketFolder, folderHint } from "../../shared/folder";
 import { GitHubPicker } from "./GitHubPicker";
 import { Select } from "./Select";
 import { useApp } from "./context";
-import { Agents, Account } from "./controls";
+import { Account } from "./controls";
 export function GitHubDialog() {
   const {
     switchProject,
@@ -165,236 +165,166 @@ export function GitHubDialog() {
   );
 }
 export function AgentsDialog() {
-  const {
-    s,
-
-    close,
-
-    notify,
-
-    f,
-    field,
-    selectField,
-    saveAgent,
-    patch,
-    configure,
-  } = useApp();
-
+  const { s, close, refreshWorkspace, project, complete } = useApp();
+  const [selected, select] = useState("");
+  const [checked, setChecked] = useState("");
+  const agent = s.agents.find((item) => item.id === selected);
+  const status = (lastSeen: string) =>
+    lastSeen
+      ? "Last MCP connection · " + new Date(lastSeen).toLocaleString()
+      : "No connection recorded";
+  function done() {
+    if (s.step === "agent" && s.agents.some((a) => a.lastSeen))
+      complete("agent");
+    close();
+  }
   return (
     <div
-      className={
-        "modal-backdrop " +
-        (s.dialogs.includes("agentsModalBackdrop") ? "open" : "")
-      }
       id="agentsModalBackdrop"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) close();
-      }}
+      className="modal-backdrop open"
       role="dialog"
       aria-modal="true"
       aria-labelledby="agentsModalTitle"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) close();
+      }}
     >
       <div className="modal">
         <div className="modal-header">
           <div className="modal-title-wrap">
-            <h2 className="modal-title" id="agentsModalTitle">
-              Coding Agents
+            <h2 id="agentsModalTitle" className="modal-title">
+              {agent?.name || "Coding agents"}
             </h2>
-            <p className="modal-subtitle" id="agentsModalSubtitle">
-              Profiles are local preferences.{" "}
-              <a className="guide-link" href="/connection-guide.html">
+            <p className="modal-subtitle">
+              <a
+                className="guide-link"
+                href="/connection-guide.html"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 Open connection guide
               </a>
             </p>
           </div>
-          <button
-            type="button"
-            className="btn btn-subtle btn-sm"
-            onClick={close}
-            data-close="agentsModalBackdrop"
-            aria-label="Close"
-          >
+          <button className="btn btn-subtle" aria-label="Close" onClick={close}>
             ✕
           </button>
         </div>
-
-        <div
-          className="modal-body"
-          id="agentsListView"
-          style={{ display: !s.agentConfig ? "flex" : "none" }}
-        >
-          <div className="agent-list" id="agentListContainer">
-            <Agents />
-          </div>
-          <div style={{ paddingTop: "4px" }}>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              id="addCustomAgentBtn"
-              onClick={() => {
-                configure();
-              }}
-              style={{ width: "100%" }}
-            >
-              + Add Custom Agent
-            </button>
-          </div>
-        </div>
-
-        <div
-          className="modal-body"
-          id="agentConfigView"
-          style={{ display: s.agentConfig ? "flex" : "none" }}
-        >
-          <div
-            className="info-banner info"
-            id="agentTestResultBanner"
-            style={{ display: s.error === "tested" ? "flex" : "none" }}
-          ></div>
-
-          <div className="form-field">
-            <label
-              className="field-label desktop-field"
-              htmlFor="agentConfigName"
-            >
-              Agent name *
-            </label>
-            <input
-              type="text"
-              className="input-control"
-              id="agentConfigName"
-              {...field("agentConfigName")}
-              placeholder="Agent name *"
-              aria-label="Agent name"
-            />
-          </div>
-
-          <div className="form-field">
-            <label className="field-label" htmlFor="agentConfigMethod">
-              Connection method
-            </label>
-            <Select
-              id="agentConfigMethod"
-              options={["Local CLI", "MCP Server", "IDE Extension"].map(
-                (value) => ({ value, label: value }),
+        <div className="modal-body">
+          {!s.account.loggedIn ? (
+            <p>Sign in to ticketConfig to check agent connections.</p>
+          ) : (
+            <>
+              <div className="agent-account">
+                <strong>{s.account.email}</strong>
+                <br />
+                {project?.name || "No active project"} · MCP access covers all
+                your projects.
+              </div>
+              {s.agentStatusUnavailable && (
+                <p role="alert">
+                  Connection history unavailable. Refresh to retry.
+                </p>
               )}
-              {...selectField("agentConfigMethod", "Local CLI")}
-            />
-          </div>
-
-          <div className="form-field">
-            <label
-              className="field-label desktop-field"
-              htmlFor="agentConfigCommand"
-            >
-              Local command
-            </label>
-            <input
-              type="text"
-              className="input-control"
-              id="agentConfigCommand"
-              {...field("agentConfigCommand")}
-              style={{ fontFamily: "var(--font-mono)" }}
-              placeholder="Local command or executable"
-              aria-label="Local command or executable"
-            />
-          </div>
-
-          <div className="form-field">
-            <label
-              className="field-label desktop-field"
-              htmlFor="agentConfigDir"
-            >
-              Working directory
-            </label>
-            <input
-              type="text"
-              className="input-control"
-              id="agentConfigDir"
-              {...field("agentConfigDir")}
-              style={{ fontFamily: "var(--font-mono)" }}
-              placeholder="Working directory"
-              aria-label="Working directory"
-            />
-          </div>
-
-          <p
-            style={{
-              margin: "0",
-              fontSize: "12px",
-              color: "var(--text-subtle)",
-            }}
-          >
-            Illustrative configuration only. No commands are executed or
-            credentials stored.
-          </p>
+              {agent ? (
+                <section className="agent-instructions">
+                  <p role="status">
+                    {!s.agentStatusUnavailable && status(agent.lastSeen)}
+                  </p>
+                  <ol>
+                    <li>
+                      In your trusted ticketConfig checkout, sign in with the
+                      account above. The setup guide lists prerequisites.
+                      <pre>
+                        node scripts/sign-in-owner.mjs{"\n"}node
+                        scripts/agent-setup.mjs
+                      </pre>
+                    </li>
+                    <li>{agent.setup}</li>
+                    <li>
+                      Ask your agent to list ticketConfig projects without
+                      making changes. Refresh here and check the connection
+                      time.
+                    </li>
+                  </ol>
+                  <details>
+                    <summary>Reconnect or disconnect</summary>
+                    <p>
+                      For expired sessions, rerun the sign-in command and
+                      restart the MCP server. Check that the account matches.
+                    </p>
+                    <p>
+                      {agent.remove} The last connection time remains visible.
+                    </p>
+                  </details>
+                </section>
+              ) : (
+                <div className="agent-list" id="agentListContainer">
+                  {s.agents.map((a) => (
+                    <button
+                      type="button"
+                      key={a.id}
+                      className="agent-row"
+                      data-agent-action={a.id}
+                      onClick={() => {
+                        select(a.id);
+                        setChecked("");
+                      }}
+                    >
+                      <span className="agent-icon-box">{a.short}</span>
+                      <span style={{ flex: 1 }}>
+                        <span className="agent-name">{a.name}</span>
+                        <span className="agent-desc">
+                          {s.agentStatusUnavailable
+                            ? "Status unavailable"
+                            : status(a.lastSeen)}
+                        </span>
+                      </span>
+                      <span aria-hidden="true">›</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              <small role="status">
+                {checked ||
+                  "Connection times show successful sign-ins by client type. Agents can edit and delete tickets. Review each tool request."}
+              </small>
+            </>
+          )}
         </div>
-
-        <div
-          className="modal-footer"
-          id="agentsListFooter"
-          style={{ display: !s.agentConfig ? "flex" : "none" }}
-        >
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={close}
-            data-close="agentsModalBackdrop"
-          >
+        <div className="modal-footer">
+          {agent && (
+            <button
+              className="btn btn-subtle"
+              onClick={() => {
+                select("");
+                setChecked("");
+              }}
+            >
+              Back
+            </button>
+          )}
+          {s.account.loggedIn && (
+            <button
+              className="btn btn-secondary"
+              id="agentTestConnBtn"
+              disabled={s.refreshing}
+              onClick={async () => {
+                const refreshed = await refreshWorkspace();
+                setChecked(
+                  refreshed
+                    ? "Checked at " +
+                        new Date().toLocaleTimeString() +
+                        ". Check the last connection time above."
+                    : "Refresh failed. Try again.",
+                );
+              }}
+            >
+              {s.refreshing ? "Checking…" : "Refresh"}
+            </button>
+          )}
+          <button className="btn btn-primary" id="agentDoneBtn" onClick={done}>
             Done
-          </button>
-        </div>
-
-        <div
-          className="modal-footer"
-          id="agentConfigFooter"
-          style={{ display: s.agentConfig ? "flex" : "none" }}
-        >
-          <button
-            type="button"
-            className="btn btn-danger-outline"
-            id="agentDisconnectBtn"
-            onClick={() => {
-              saveAgent(false);
-            }}
-            style={{
-              marginRight: "auto",
-              display: s.editingAgentId ? "flex" : "none",
-            }}
-          >
-            Disconnect
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            id="agentConfigCancelBtn"
-            onClick={() => {
-              patch({ agentConfig: false });
-            }}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            id="agentTestConnBtn"
-            onClick={() => {
-              if (f.agentConfigCommand?.trim())
-                notify("Command entered. Connection has not been tested.");
-              else notify("Enter a command first.");
-            }}
-          >
-            Check command field
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            id="agentConnectSaveBtn"
-            onClick={() => {
-              saveAgent(true);
-            }}
-          >
-            Save profile
           </button>
         </div>
       </div>
@@ -517,9 +447,7 @@ export function SettingsDialog() {
                 ariaLabel="Default coding agent"
                 options={[
                   { value: "", label: "None" },
-                  ...s.agents
-                    .filter((a) => !a.id.startsWith("custom-"))
-                    .map((a) => ({ value: a.id, label: a.name })),
+                  ...s.agents.map((a) => ({ value: a.id, label: a.name })),
                 ]}
                 {...selectField(
                   "settingsDefaultAgentSelect",

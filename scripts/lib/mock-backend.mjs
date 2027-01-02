@@ -38,6 +38,7 @@ export const storageKey = "sb-mock-auth-token";
 /** In-memory API used by browser tests; mirrors the Worker contract. */
 export function createMockBackend(fixture) {
   const state = structuredClone(fixture);
+  state.connections = [];
   let forceUnauthorized = false;
   let seq = 1;
   let ticketNumber = Math.max(

@@ -993,3 +993,34 @@
     padding-inline: 7px;
   }
 }
+#agentsModalBackdrop .agent-row {
+  cursor: pointer;
+  text-align: left;
+  color: var(--text-primary);
+  width: 100%;
+}
+#agentsModalBackdrop .agent-row:hover {
+  background: var(--bg-hover);
+  border-color: var(--accent-primary);
+}
+.agent-instructions,
+.agent-account {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.agent-instructions ol {
+  padding-left: 20px;
+}
+.agent-instructions li {
+  margin-bottom: 12px;
+}
+.agent-instructions pre {
+  white-space: pre-wrap;
+  padding: 10px;
+  background: var(--bg-subtle);
+  border-radius: 4px;
+}
+.agent-instructions summary {
+  cursor: pointer;
+  color: var(--accent-primary);
+}
