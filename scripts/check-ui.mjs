@@ -353,6 +353,19 @@ try {
       ),
     );
   }
+  await guidePage
+    .getByRole("link", { name: "Read the ticketConfig user guide" })
+    .click();
+  await guidePage
+    .getByRole("heading", { name: "ticketConfig user guide" })
+    .waitFor();
+  await guidePage.setViewportSize({ width: 320, height: 800 });
+  await guidePage.getByText("Where are my tickets?").click();
+  assert.ok(
+    await guidePage.evaluate(
+      () => document.body.scrollWidth <= window.innerWidth,
+    ),
+  );
   await guidePage.close();
   await p.click('[data-agent-action="codex"]');
   await p.getByText("No connection recorded", { exact: true }).waitFor();
@@ -366,6 +379,10 @@ try {
     .locator('[data-onboarding-step="agent"].done')
     .waitFor({ state: "attached" });
   await click("openSettingsBtn");
+  assert.equal(
+    await p.getAttribute("#userGuideLink", "href"),
+    "/user-guide.html",
+  );
   await fill("settingsFolderInput", "../invalid");
   await click("saveSettingsBtn");
   await p

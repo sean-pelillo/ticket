@@ -485,7 +485,15 @@ export function SettingsDialog() {
               justifyContent: "space-between",
             }}
           >
-            <span className="field-label">Setup guide</span>
+            <a
+              className="guide-link"
+              id="userGuideLink"
+              href="/user-guide.html"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              User guide
+            </a>
             <button
               type="button"
               className="btn btn-secondary btn-sm"

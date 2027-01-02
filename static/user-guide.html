@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>User guide · ticketConfig</title>
+    <link rel="stylesheet" href="/guides.css" />
+  </head>
+  <body>
+    <header>
+      <a href="/"><strong>ticket</strong>Config</a
+      ><a href="/">← Back to workspace</a>
+    </header>
+    <main>
+      <h1>ticketConfig user guide</h1>
+      <p>
+        Start with a project, write a ticket and decide how you’ll verify the
+        result. You can work on tickets without connecting a coding agent.
+      </p>
+      <nav aria-label="Guide sections">
+        <a href="#setup">Setup</a><a href="#tickets">Tickets</a
+        ><a href="#agents">AI and agents</a><a href="#sync">GitHub sync</a
+        ><a href="#help">Help</a>
+      </nav>
+      <h2 id="setup">Set up a project</h2>
+      <ol>
+        <li>
+          Sign in. Open <strong>Projects</strong> and choose
+          <strong>Connect New Project</strong>.
+        </li>
+        <li>
+          Authorize GitHub and install the app on the repositories you want to
+          use. Return to ticketConfig and refresh the repository list.
+        </li>
+        <li>
+          Select a repository and branch. Use <code>tickets/</code> for the
+          ticket folder or choose a relative path such as
+          <code>docs/tickets/</code>. Save and open the project.
+        </li>
+      </ol>
+      <p>
+        Use <strong>Settings</strong> to change the folder or default agent for
+        this project. To resume a dismissed checklist, select
+        <strong>Reopen setup</strong>.
+      </p>
+      <h2 id="tickets">Plan and verify work</h2>
+      <p>
+        In <strong>Backlog</strong>, choose <strong>New Batch</strong> to group
+        related work. Create a ticket with a title, description and a checkable
+        acceptance criterion. You can leave it unbatched.
+      </p>
+      <aside>
+        <strong>Example ticket</strong><br />Keep the selected project after
+        reload.<br /><strong>Acceptance criterion</strong><br />Open the second
+        project, reload the page and confirm the same project is selected.
+      </aside>
+      <p>
+        Move the ticket to <strong>In Progress</strong> when work starts. Record
+        blockers and test results in the ticket. Move it to
+        <strong>Done</strong> when it’s ready for review. Check the criteria,
+        resolve blockers and confirm verification before choosing
+        <strong>Close Ticket</strong>.
+      </p>
+      <h2 id="agents">Use AI or a coding agent</h2>
+      <p>
+        <strong>AI Assistant</strong> answers read-only questions. Ask about
+        blockers on the board or open the assistant inside a ticket for its
+        criteria. Each question stands alone. Avoid secrets in questions and
+        ticket content.
+      </p>
+      <p>
+        <strong>Copy Prompt</strong> shares a task. Open a To Do or In Progress
+        ticket, choose Start Task or Continue Task, review the text and paste it
+        into your coding agent. Copying leaves the ticket status unchanged.
+      </p>
+      <p>
+        For direct access to ticket records, follow the
+        <a href="/connection-guide.html">agent connection guide</a>. Check the
+        account and last connection time in <strong>Connect AI</strong>. Agents
+        can change and delete tickets. Review tool requests before approving
+        them.
+      </p>
+      <h2 id="sync">Review GitHub sync</h2>
+      <p>
+        Choose <strong>Sync</strong> on the Tickets board. Review the branch,
+        folder, incoming files and outgoing files for the entire project,
+        including other batches. Choose <strong>Apply sync</strong> only when
+        the preview matches your intent.
+      </p>
+      <p>
+        Repository readers can see exported notes, blockers and criteria. New
+        imports start in the backlog. Keep numbered filenames such as
+        <code>00001.md</code> and preserve the metadata block when editing
+        descriptions on GitHub.
+      </p>
+      <h2 id="help">Troubleshooting</h2>
+      <details>
+        <summary>Where are my tickets?</summary>
+        <p>
+          Check the active project and batch, clear search and look in the
+          backlog. If the files are on GitHub, check the branch and folder
+          before previewing a sync.
+        </p>
+      </details>
+      <details>
+        <summary>Why is sync blocked?</summary>
+        <p>
+          Compare both versions of conflicting tickets, restore missing files
+          and check the numbered filenames. Review a new preview after
+          reconciling changes. Sync supports up to 40 tickets per project.
+        </p>
+      </details>
+      <details>
+        <summary>Why can’t my agent see my project?</summary>
+        <p>
+          Confirm that you signed into the same account in the browser and
+          terminal. If the terminal session expired, run
+          <code>node scripts/sign-in-owner.mjs</code>, restart your MCP client
+          and ask it to list projects. Refresh Connect AI to check the time.
+        </p>
+      </details>
+    </main>
+  </body>
+</html>
