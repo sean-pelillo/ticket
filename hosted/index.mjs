@@ -23,7 +23,7 @@ async function refresh(env, token) {
         "content-type": "application/json",
       },
       body: JSON.stringify({ refresh_token: token }),
-      redirect: "error",
+      redirect: "manual",
     },
   );
   if (!result.ok)
@@ -61,35 +61,47 @@ async function authorize(req, env) {
     ...(write ? ["tickets:write"] : []),
     ...(remove ? ["tickets:delete"] : []),
   ];
-  const approved = await oauth.approveConsent(req, handle, { scope });
-  const session = await refresh(env, form.get("session"));
-  const result = await env.APP.fetch(app + "/api/projects/" + project, {
-    headers: { authorization: "Bearer " + session.access_token },
-  });
-  if (!result.ok)
-    return json(
-      { error: "Project unavailable. Reconnect and choose another project." },
-      403,
+  let stage = "confirming consent";
+  try {
+    const approved = await oauth.approveConsent(req, handle, { scope });
+    stage = "checking the account";
+    const session = await refresh(env, form.get("session"));
+    stage = "loading the project";
+    const result = await env.APP.fetch(app + "/api/projects/" + project, {
+      headers: { authorization: "Bearer " + session.access_token },
+    });
+    if (!result.ok)
+      return json(
+        { error: "Project unavailable. Reconnect and choose another project." },
+        403,
+      );
+    stage = "reading the client";
+    const details = await oauth.describeConsent(approved.request);
+    stage = "saving the grant";
+    const { redirectTo } = await oauth.completeAuthorization({
+      request: approved.request,
+      userId: session.user.id,
+      metadata: {
+        client: details.clientName,
+        project,
+        name: (await result.json()).name,
+      },
+      scope,
+      props: {
+        project,
+        refresh: session.refresh_token,
+        access: session.access_token,
+        expires: session.expires_at,
+      },
+    });
+    approved.headers.set("location", redirectTo);
+    return new Response(null, { status: 303, headers: approved.headers });
+  } catch {
+    return new Response(
+      "Connection failed while " + stage + ". Restart authorization.",
+      { status: 400 },
     );
-  const details = await oauth.describeConsent(approved.request);
-  const { redirectTo } = await oauth.completeAuthorization({
-    request: approved.request,
-    userId: session.user.id,
-    metadata: {
-      client: details.clientName,
-      project,
-      name: (await result.json()).name,
-    },
-    scope,
-    props: {
-      project,
-      refresh: session.refresh_token,
-      access: session.access_token,
-      expires: session.expires_at,
-    },
-  });
-  approved.headers.set("location", redirectTo);
-  return new Response(null, { status: 303, headers: approved.headers });
+  }
 }
 async function manage(request, env) {
   const c = await config(env);
@@ -98,7 +110,7 @@ async function manage(request, env) {
       apikey: c.supabasePublishableKey,
       authorization: request.headers.get("authorization") || "",
     },
-    redirect: "error",
+    redirect: "manual",
   });
   if (!res.ok) return json({ error: "Sign in again" }, 401);
   const { id } = await res.json();

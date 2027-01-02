@@ -74,7 +74,7 @@ export function consent(details, transaction, config) {
   const nonce = crypto.randomUUID();
   const { headers, handle } = transaction;
   headers.set("Content-Type", "text/html; charset=utf-8");
-  headers.set("Referrer-Policy", "no-referrer");
+  headers.set("Referrer-Policy", "same-origin");
   headers.set(
     "Content-Security-Policy",
     `default-src 'none'; base-uri 'none'; frame-ancestors 'none'; connect-src ${config.supabaseUrl}; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'`,
