@@ -38,6 +38,7 @@ export function initialState() {
     onboarding: {
       collapsed: false,
       dismissed: false,
+      agentSkipped: false,
       /** @type {Record<string,boolean>} */ steps: {
         account: false,
         github: false,

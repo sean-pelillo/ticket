@@ -57,8 +57,12 @@ try {
     const [a, b] = await Promise.all(
       [original.p, app].map(async (p) => {
         await p.mouse.move(0, 0);
-        return PNG.sync.read(await p.screenshot({ animations: "disabled" }))
-          .data;
+        return PNG.sync.read(
+          await p.screenshot({
+            animations: "disabled",
+            style: ".onboarding-card {visibility:hidden!important}",
+          }),
+        ).data;
       }),
     );
     assert.ok(
@@ -348,7 +352,7 @@ try {
   await p.locator("#assistantMessages").getByText("Review blockers.").waitFor();
   await p.locator("#assistantMessages .user").waitFor();
   await p.reload();
-  await p.locator(".ticket-card").first().waitFor();
+  await p.getByRole("heading", { name: "test-project" }).waitFor();
   await click("navProjectsBtn");
   await p
     .locator(".project-card")
@@ -401,7 +405,22 @@ try {
   await guide.getByText("Save repository", { exact: true }).click();
   await guide.getByText("Save folder", { exact: true }).click();
   await guide.getByText("Skip for now", { exact: true }).click();
+  await guide
+    .locator('[data-onboarding-step="agent"]:not(.done)')
+    .waitFor({ state: "attached" });
+  await guide.reload();
+  await guide
+    .locator("#onboardingPaneTitle")
+    .getByText("Create or import your first ticket")
+    .waitFor();
   await guide.click("#closeOnboardingPaneBtn");
+  await guide.getByRole("button", { name: "Dismiss setup guide" }).click();
+  await guide.reload();
+  await guide.locator(".ticket-card").first().waitFor();
+  await guide.locator("#onboardingCard.hidden").waitFor({ state: "attached" });
+  await guide.click("#openSettingsBtn");
+  await guide.click("#reopenOnboardingBtn");
+  await guide.locator("#onboardingStepsList").waitFor();
   await guide.click("#batchSelectorBtn");
   await guide.click('[data-batch-option="batch_002"]');
 

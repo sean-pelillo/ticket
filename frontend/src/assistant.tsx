@@ -174,55 +174,38 @@ export function Dock() {
         id="onboardingCard"
         aria-label="Get started"
       >
-        <div
-          className="onboarding-card-header"
-          id="onboardingCardToggle"
-          aria-expanded={!s.onboarding.collapsed}
-          onClick={() =>
-            update((d) => {
-              d.onboarding.collapsed = !d.onboarding.collapsed;
-            })
-          }
-          onKeyDown={(e) => {
-            if (
-              e.target === e.currentTarget &&
-              ["Enter", " "].includes(e.key)
-            ) {
-              e.preventDefault();
-              e.currentTarget.click();
+        <div className="onboarding-card-header">
+          <button
+            type="button"
+            className="btn btn-subtle onboarding-card-title-row"
+            id="onboardingCardToggle"
+            aria-expanded={!s.onboarding.collapsed}
+            onClick={() =>
+              update((d) => {
+                d.onboarding.collapsed = !d.onboarding.collapsed;
+              })
             }
-          }}
-          role="button"
-          tabIndex={0}
-        >
-          <div className="onboarding-card-title-row">
+          >
             <span className="onboarding-card-title">Get started</span>
             <span className="onboarding-count" id="onboardingCount">
               {count + "/6"}
             </span>
-          </div>
+            <span aria-hidden="true">{s.onboarding.collapsed ? "▾" : "▴"}</span>
+          </button>
           <button
             type="button"
-            className="btn btn-subtle btn-sm"
-            id="onboardingCollapseBtn"
-            data-tooltip="Toggle setup guide"
-            data-tooltip-pos="left"
-            aria-label="Collapse setup guide"
-            style={{ height: "24px", padding: "0 6px" }}
+            className="btn btn-subtle"
+            aria-label="Dismiss setup guide"
+            title="Reopen from Settings"
+            onClick={() =>
+              update((d) => {
+                d.step = "";
+                d.onboarding.dismissed = true;
+                d.notice = "Setup hidden. Reopen it in Settings.";
+              })
+            }
           >
-            <svg
-              id="onboardingChevron"
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="m6 9 6 6 6-6" />
-            </svg>
+            ✕
           </button>
         </div>
         <div className="onboarding-progress-track">

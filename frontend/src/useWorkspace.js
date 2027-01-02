@@ -100,6 +100,13 @@ function readOnboarding(userId) {
     for (const step of ONBOARDING_STEPS)
       steps[step.id] = Boolean(saved.steps?.[step.id]);
     return {
+      agentSkipped: Boolean(saved.agentSkipped),
+      resume: ONBOARDING_STEPS.some(
+        (x) => x.id === saved.resume && x.id !== "account",
+      )
+        ? saved.resume
+        : "",
+      projectId: typeof saved.projectId === "string" ? saved.projectId : "",
       collapsed: Boolean(saved.collapsed),
       dismissed: Boolean(saved.dismissed),
       steps,
@@ -137,6 +144,7 @@ function hydrateState(prev, projects, preferredProjectId) {
       ...prev,
       projects,
       activeProjectId: "",
+      step: ["folder", "ticket"].includes(prev.step) ? "repo" : prev.step,
       activeTicketId: null,
       tickets: [],
       selectedBatchId: "",
@@ -163,6 +171,17 @@ function hydrateState(prev, projects, preferredProjectId) {
     ...prev,
     projects,
     activeProjectId: active.id,
+    onboarding: {
+      ...prev.onboarding,
+      steps: {
+        ...prev.onboarding.steps,
+        github: prev.onboarding.steps.github || projects.some((p) => !!p.repo),
+        repo: prev.onboarding.steps.repo || projects.some((p) => !!p.repo),
+        ticket:
+          prev.onboarding.steps.ticket ||
+          projects.some((p) => p.tickets.length > 0),
+      },
+    },
     activeTicketId,
     tickets: active.tickets,
     selectedBatchId,
@@ -286,6 +305,8 @@ export function useWorkspace() {
         ...fresh,
         activeView: route(),
         account: accountFromUser(user),
+        activeProjectId: saved?.projectId || "",
+        step: saved?.dismissed ? "" : saved?.resume || "",
         onboarding: {
           ...fresh.onboarding,
           ...(saved || {}),
@@ -305,7 +326,9 @@ export function useWorkspace() {
       set((prev) => ({
         ...prev,
         activeView: "projects",
-        dialogs: ["connectProjectBackdrop"],
+        dialogs: ["github", "repo"].includes(prev.step)
+          ? []
+          : ["connectProjectBackdrop"],
         notice: success
           ? ""
           : "GitHub authorization did not finish. Try again.",
@@ -367,6 +390,9 @@ export function useWorkspace() {
       window.localStorage.setItem(
         onboardingStorageKey(userId),
         JSON.stringify({
+          projectId: s.activeProjectId,
+          resume: s.step,
+          agentSkipped: s.onboarding.agentSkipped,
           collapsed: s.onboarding.collapsed,
           dismissed: s.onboarding.dismissed,
           steps: s.onboarding.steps,
@@ -375,7 +401,13 @@ export function useWorkspace() {
     } catch {
       // Onboarding progress is a convenience; storage may be unavailable.
     }
-  }, [s.account.loggedIn, s.onboarding, s.passwordRecovery]);
+  }, [
+    s.account.loggedIn,
+    s.onboarding,
+    s.passwordRecovery,
+    s.step,
+    s.activeProjectId,
+  ]);
 
   useEffect(() => {
     if (!s.account.loggedIn) return;
@@ -583,7 +615,9 @@ export function useWorkspace() {
   function complete(id) {
     update((d) => {
       d.onboarding.steps[id] = true;
-      if (d.step === id)
+      if (id === "agent") d.onboarding.agentSkipped = false;
+      if (d.step === "github" && id === "github") d.step = "repo";
+      else if (d.step === id)
         d.step =
           steps
             .slice(steps.findIndex((x) => x.id === id) + 1)
@@ -1055,7 +1089,9 @@ export function useWorkspace() {
       }
       if (result?.done) {
         close();
-        await fetchAndHydrate(project.id, true);
+        const refreshed = await fetchAndHydrate(project.id, true);
+        if (refreshed?.find((p) => p.id === project.id)?.tickets.length)
+          complete("ticket");
         notify("GitHub sync complete");
       } else {
         const preview =
@@ -1133,8 +1169,14 @@ export function useWorkspace() {
     patch({ executeMode, fields: { ...f, executePromptTextarea: undefined } });
   }
   function setup(step) {
-    patch({ step });
-    if (step === "account") open("authModalBackdrop", { signup: true });
+    if (!s.account.loggedIn)
+      return open("authModalBackdrop", { signup: step === "account" });
+    if (step === "account") return notify("Signed in as " + s.account.email);
+    if (!project && ["folder", "ticket"].includes(step)) {
+      notify("Select a repository to create your first project.");
+      step = "repo";
+    }
+    patch({ step, aiFloatingOpen: false });
   }
   async function signIn(email, password) {
     const client = clientRef.current;

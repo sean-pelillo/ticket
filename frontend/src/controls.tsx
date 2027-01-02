@@ -360,7 +360,9 @@ export function Steps() {
       </span>
       <span>{step.label}</span>
       {step.optional && !s.onboarding.steps[step.id] && (
-        <span className="onboarding-step-opt">Optional</span>
+        <span className="onboarding-step-opt">
+          {s.onboarding.agentSkipped ? "Skipped" : "Optional"}
+        </span>
       )}
     </button>
   ));
@@ -370,7 +372,7 @@ export function Guide() {
     s,
     g,
     update,
-    complete,
+    sync,
     open,
 
     create,
@@ -394,7 +396,6 @@ export function Guide() {
                 d.github.folder = folder;
                 d.settings.defaultFolder = folder;
               });
-              complete("folder");
             }
           }}
         >
@@ -424,7 +425,15 @@ export function Guide() {
           >
             Connect a coding agent
           </button>
-          <button className="btn btn-subtle" onClick={() => complete("agent")}>
+          <button
+            className="btn btn-subtle"
+            onClick={() =>
+              update((d) => {
+                d.onboarding.agentSkipped = true;
+                d.step = "ticket";
+              })
+            }
+          >
             Skip for now
           </button>
         </>
@@ -438,8 +447,7 @@ export function Guide() {
           <button
             className="btn btn-secondary"
             onClick={() => {
-              complete("ticket");
-              open("githubModalBackdrop");
+              void sync(undefined);
             }}
           >
             Import from GitHub
