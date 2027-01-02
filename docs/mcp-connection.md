@@ -1,5 +1,21 @@
 # Connect coding agents to ticketConfig
 
+## Hosted connection
+
+Choose your client in the [connection guide](https://ticket.sean-962.workers.dev/connection-guide). For Codex, run
+
+```sh
+codex mcp add ticketconfig-hosted --url https://ticket-mcp.sean-962.workers.dev/mcp
+```
+
+If the browser does not open, run `codex mcp login ticketconfig-hosted`. Sign in with your ticketConfig account email and password in the browser. Choose one project and review the permissions before approving. For a read-only connection, clear write and delete access.
+
+Ask the agent to “List ticketConfig projects without making changes.” Check that only the selected project appears. If you also have the owner bridge, specify the hosted server by name. The two connections have independent permissions.
+
+Revoke hosted access in Settings. Allow time for the change to propagate. Removing a server from a client only changes local configuration.
+
+## Local owner bridge
+
 This setup is for the owner of this deployment. The agent starts a local Node process over stdio. The bridge sends authenticated requests to the existing Worker at https://ticket.sean-962.workers.dev/mcp. Cloudflare AI chat runs separately and cannot invoke these tools.
 
 1. Use a trusted checkout with Node 22 or newer and run `npm ci`. Keep the Access service token in the private, Git-excluded docs/batch-004.md file as quoted CF-Access-Client-Id and CF-Access-Client-Secret assignments. Check the exclusion with `git check-ignore docs/batch-004.md` before storing credentials. The Access application needs a matching Service Auth policy.
