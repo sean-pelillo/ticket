@@ -405,10 +405,7 @@ export function SettingsDialog() {
 
           <div className="form-row">
             <div className="form-field">
-              <label
-                className="field-label desktop-field"
-                htmlFor="settingsFolderInput"
-              >
+              <label className="field-label" htmlFor="settingsFolderInput">
                 Default ticket folder
               </label>
               <input
@@ -436,7 +433,7 @@ export function SettingsDialog() {
             </div>
             <div className="form-field">
               <label
-                className="field-label desktop-field"
+                className="field-label"
                 htmlFor="settingsDefaultAgentSelect"
               >
                 Default coding agent
@@ -458,10 +455,7 @@ export function SettingsDialog() {
           </div>
 
           <div className="form-field">
-            <label
-              className="field-label desktop-field"
-              htmlFor="settingsTicketFormat"
-            >
+            <label className="field-label" htmlFor="settingsTicketFormat">
               Ticket format
             </label>
             <input

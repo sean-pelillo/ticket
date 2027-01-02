@@ -454,6 +454,13 @@ try {
   await guide.click('[data-onboarding-step="github"]');
 
   await guide.getByText("Save repository", { exact: true }).click();
+  await guide.fill('#onboardingPane input[name="folder"]', ".github/workflows");
+  await guide.getByText("Save folder", { exact: true }).click();
+  await guide
+    .locator("#setupFolderFeedback")
+    .getByText(/relative folder/)
+    .waitFor();
+  await guide.fill('#onboardingPane input[name="folder"]', "tickets");
   await guide.getByText("Save folder", { exact: true }).click();
   await guide.getByText("Skip for now", { exact: true }).click();
   await guide
@@ -533,6 +540,9 @@ try {
     "the onboarding guide shows six steps",
   );
   await newUser.locator('[data-onboarding-step="account"].done').waitFor();
+  await newUser.click('[data-onboarding-step="agent"]');
+  await newUser.getByText("Skip for now", { exact: true }).click();
+  await newUser.locator("#onboardingPane #connectProjectForm").waitFor();
 
   const authResult = await page(url, { signedIn: false });
   const auth = authResult.p;

@@ -1,3 +1,4 @@
+import { ticketFolder, folderHint } from "../../shared/folder";
 import { MoveBadge } from "./MoveBadge";
 import { GitHubPicker } from "./GitHubPicker";
 import type { Ticket } from "./types";
@@ -336,6 +337,8 @@ export function Steps() {
   ));
 }
 export function Guide() {
+  const [saving, setSaving] = useState(false);
+  const [folderError, setFolderError] = useState("");
   const {
     s,
     g,
@@ -355,15 +358,22 @@ export function Guide() {
         <form
           onSubmit={async (e) => {
             e.preventDefault();
-            const folder = String(new FormData(e.currentTarget).get("folder"))
-              .trim()
-              .replace(/\/?$/, "/");
-            const ok = await saveFolder(folder);
-            if (ok) {
-              update((d) => {
-                d.github.folder = folder;
-                d.settings.defaultFolder = folder;
-              });
+            if (saving) return;
+            const folder = ticketFolder(
+              new FormData(e.currentTarget).get("folder"),
+            );
+            if (!folder) {
+              setFolderError(folderHint);
+              return;
+            }
+            setSaving(true);
+            try {
+              if (!(await saveFolder(folder)))
+                setFolderError(
+                  "Could not save the folder. Check your connection and try again.",
+                );
+            } finally {
+              setSaving(false);
             }
           }}
         >
@@ -372,6 +382,10 @@ export function Guide() {
             <input
               className="input-control"
               name="folder"
+              disabled={saving}
+              aria-invalid={!!folderError}
+              aria-describedby="setupFolderFeedback"
+              onChange={() => setFolderError("")}
               defaultValue={g.folder}
               required
               list="folders"
@@ -381,7 +395,12 @@ export function Guide() {
             <option value="tickets/" />
             <option value=".tickets/" />
           </datalist>
-          <button className="btn btn-primary">Save folder</button>
+          <small role="alert" id="setupFolderFeedback">
+            {folderError}
+          </small>
+          <button className="btn btn-primary" disabled={saving}>
+            {saving ? "Saving…" : "Save folder"}
+          </button>
         </form>
       );
     case "agent":
@@ -398,7 +417,7 @@ export function Guide() {
             onClick={() =>
               update((d) => {
                 d.onboarding.agentSkipped = true;
-                d.step = "ticket";
+                d.step = d.activeProjectId ? "ticket" : "repo";
               })
             }
           >
@@ -414,11 +433,12 @@ export function Guide() {
           </button>
           <button
             className="btn btn-secondary"
+            disabled={s.syncing}
             onClick={() => {
               void sync(undefined);
             }}
           >
-            Import from GitHub
+            {s.syncing ? "Checking GitHub…" : "Import from GitHub"}
           </button>
         </>
       );
