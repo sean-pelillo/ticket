@@ -10,6 +10,7 @@ export async function handleMcp(
   request: Request,
   api: Api,
   onConnect?: (agent: string) => Promise<void>,
+  grant?: { write: boolean; remove: boolean },
 ): Promise<Response> {
   // The endpoint is intended for non-browser agents using explicit credentials.
   if (request.headers.has("origin"))
@@ -31,14 +32,15 @@ export async function handleMcp(
     },
     async () => call("/api/projects"),
   );
-  server.registerTool(
-    "create_project",
-    {
-      description: "Create a project owned by the authenticated user.",
-      inputSchema: { name: z.string().min(1).max(200) },
-    },
-    async (input) => call("/api/projects", "POST", input),
-  );
+  if (!grant)
+    server.registerTool(
+      "create_project",
+      {
+        description: "Create a project owned by the authenticated user.",
+        inputSchema: { name: z.string().min(1).max(200) },
+      },
+      async (input) => call("/api/projects", "POST", input),
+    );
   server.registerTool(
     "list_records",
     {
@@ -71,20 +73,25 @@ export async function handleMcp(
     async ({ project_id, ticket_id }) =>
       call(`/api/projects/${project_id}/tickets/${ticket_id}`),
   );
-  server.registerTool(
-    "run_command",
-    {
-      description:
-        "Run a project command. batch.create uses name and optional description; batch.update uses id and optional name/description; batch.complete and batch.delete use id. ticket.create uses title and optional batch_id, description, acceptance_criteria and status; ticket.update uses id and any of those fields (batch_id can be null); ticket.delete uses id. assignment.create and assignment.delete use ticket_id and assignee. Status is todo, in_progress, done or closed. Commands enforce ownership. Completed batches can reopen when work changes.",
-      inputSchema: {
-        project_id: z.string().uuid(),
-        action: z.enum(commands),
-        data: z.record(z.string(), z.unknown()),
+  if (!grant || grant.write)
+    server.registerTool(
+      "run_command",
+      {
+        description:
+          "Run a project command. batch.create uses name and optional description; batch.update uses id and optional name/description; batch.complete and batch.delete use id. ticket.create uses title and optional batch_id, description, acceptance_criteria and status; ticket.update uses id and any of those fields (batch_id can be null); ticket.delete uses id. assignment.create and assignment.delete use ticket_id and assignee. Status is todo, in_progress, done or closed. Commands enforce ownership. Completed batches can reopen when work changes.",
+        inputSchema: {
+          project_id: z.string().uuid(),
+          action: z.enum(
+            grant && !grant.remove
+              ? commands.filter((c) => !c.endsWith(".delete"))
+              : commands,
+          ),
+          data: z.record(z.string(), z.unknown()),
+        },
       },
-    },
-    async ({ project_id, action, data }) =>
-      call(`/api/projects/${project_id}/commands`, "POST", { action, data }),
-  );
+      async ({ project_id, action, data }) =>
+        call(`/api/projects/${project_id}/commands`, "POST", { action, data }),
+    );
   const transport = new WebStandardStreamableHTTPServerTransport({
     enableJsonResponse: true,
   });
