@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Agent connection guide · ticketConfig</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #172b4d;
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+      }
+      header {
+        background: #0052cc;
+        padding: 0 5vw;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 56px;
+        gap: 12px;
+      }
+      header a {
+        color: white;
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      header a:first-child {
+        font:
+          italic 21px Georgia,
+          serif;
+      }
+      main {
+        width: min(680px, 90%);
+        margin: clamp(24px, 6vw, 64px) auto;
+      }
+      h1,
+      h2 {
+        line-height: 1.25;
+        letter-spacing: -0.025em;
+      }
+      h1 {
+        font-size: clamp(28px, 5vw, 36px);
+        margin: 0;
+      }
+      h2 {
+        font-size: 20px;
+        margin: 30px 0 8px;
+      }
+      p {
+        margin: 8px 0 16px;
+      }
+      pre,
+      aside {
+        padding: 14px 18px;
+        border-radius: 6px;
+        background: #f1f4f8;
+      }
+      pre {
+        white-space: pre-wrap;
+      }
+      code {
+        font-size: 14px;
+        overflow-wrap: anywhere;
+      }
+      summary {
+        min-height: 48px;
+        cursor: pointer;
+        font-weight: 600;
+        color: #0052cc;
+        padding: 11px 0;
+      }
+      summary:hover {
+        text-decoration: underline;
+      }
+      details {
+        border-bottom: 1px solid #dcdfe4;
+      }
+      aside {
+        background: #e9f2ff;
+        margin-top: 24px;
+      }
+      a:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid #ffab00;
+        outline-offset: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a href="/"><strong>ticket</strong>Config</a
+      ><a href="/">← Back to workspace</a>
+    </header>
+    <main>
+      <h1>Agent connection guide</h1>
+      <p>
+        Use MCP to let your coding agent read and update ticketConfig tickets.
+        To share just one task, use <strong>Copy Prompt</strong> on the ticket
+        and paste it into your agent.
+      </p>
+      <h2>1. Sign in from the terminal</h2>
+      <p>
+        For deployment owners with Node.js 22+, a linked Supabase CLI and
+        private Cloudflare Access credentials. In your trusted ticketConfig
+        checkout, run
+      </p>
+      <pre><code>npm ci
+node scripts/sign-in-owner.mjs
+node scripts/agent-setup.mjs</code></pre>
+      <p>
+        The last command prints setup instructions for your computer. It doesn’t
+        install anything.
+      </p>
+      <h2>2. Choose your agent</h2>
+      <details>
+        <summary>Codex</summary>
+        <p>
+          Run the printed <code>codex mcp add</code> command. For one session
+          only, run <code>node scripts/codex-ticketconfig.mjs</code> instead.
+        </p>
+      </details>
+      <details>
+        <summary>Claude Code</summary>
+        <p>
+          In the project you want to work on, run the printed
+          <code>claude mcp add</code> command. Check it with
+          <code>claude mcp list</code>.
+        </p>
+      </details>
+      <details>
+        <summary>Cursor</summary>
+        <p>
+          Merge the printed <code>mcpServers</code> entry into
+          <code>.cursor/mcp.json</code> in your project.
+        </p>
+      </details>
+      <details>
+        <summary>GitHub Copilot in VS Code</summary>
+        <p>
+          Merge the printed <code>servers</code> entry into
+          <code>.vscode/mcp.json</code>. Select <strong>Start</strong> above the
+          server in VS Code.
+        </p>
+      </details>
+      <details>
+        <summary>Gemini CLI</summary>
+        <p>
+          Merge the printed <code>mcpServers</code> entry into
+          <code>~/.gemini/settings.json</code>.
+        </p>
+      </details>
+      <h2>3. Check the connection</h2>
+      <p>
+        Restart your agent and ask
+        <strong
+          >“List my ticketConfig projects without changing anything.”</strong
+        >
+        Check the project name before starting work.
+      </p>
+      <p>
+        If your session expires, rerun
+        <code>node scripts/sign-in-owner.mjs</code> and reconnect.
+      </p>
+      <aside>
+        Agents can edit and delete tickets across your projects. Review tool
+        requests before approving them. Keep credentials and local settings out
+        of Git.
+      </aside>
+    </main>
+  </body>
+</html>

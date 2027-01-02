@@ -66,7 +66,18 @@ try {
       "horizontal overflow at " + width,
     );
     let different = 0;
-    for (let i = 0; i < a.length; i += 4)
+    // The new header has its own layout checks. Compare the unchanged board below it.
+    assert.ok(
+      await app
+        .locator(".connection-guide")
+        .evaluate(
+          (el) =>
+            el.getBoundingClientRect().right <=
+            document.querySelector("#openAgentsBtn").getBoundingClientRect()
+              .left,
+        ),
+    );
+    for (let i = width * 56 * 4; i < a.length; i += 4)
       if (
         Math.abs(a[i] - b[i]) > 10 ||
         Math.abs(a[i + 1] - b[i + 1]) > 10 ||
@@ -299,7 +310,29 @@ try {
     .getByText("Open Project")
     .click();
   await p.getByRole("heading", { name: "test-project" }).waitFor();
+  assert.equal(
+    await p.locator(".connection-guide").getAttribute("href"),
+    "/connection-guide.html",
+  );
   await click("openAgentsBtn");
+  assert.equal(
+    await p.locator(".guide-link").getAttribute("href"),
+    "/connection-guide.html",
+  );
+  const guidePage = await browser.newPage();
+  await guidePage.goto(new URL("/connection-guide.html", url).href);
+  await guidePage
+    .getByRole("heading", { name: "Agent connection guide" })
+    .waitFor();
+  for (const width of [320, 375, 414, 768, 1024, 1440]) {
+    await guidePage.setViewportSize({ width, height: 800 });
+    assert.ok(
+      await guidePage.evaluate(
+        () => document.body.scrollWidth <= window.innerWidth,
+      ),
+    );
+  }
+  await guidePage.close();
   await p.click('[data-agent-action="codex"]');
   await click("agentTestConnBtn");
   await click("agentConnectSaveBtn");

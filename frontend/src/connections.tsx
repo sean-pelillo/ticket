@@ -199,8 +199,10 @@ export function AgentsDialog() {
               Coding Agents
             </h2>
             <p className="modal-subtitle" id="agentsModalSubtitle">
-              Profiles are local preferences. Set up MCP separately in your
-              coding agent.
+              Profiles are local preferences.{" "}
+              <a className="guide-link" href="/connection-guide.html">
+                Open connection guide
+              </a>
             </p>
           </div>
           <button
@@ -219,21 +221,6 @@ export function AgentsDialog() {
           id="agentsListView"
           style={{ display: !s.agentConfig ? "flex" : "none" }}
         >
-          <details>
-            <summary>Connect through MCP</summary>
-            <p>
-              From a trusted ticketConfig checkout, run{" "}
-              <code>node scripts/sign-in-owner.mjs</code> and then{" "}
-              <code>node scripts/agent-setup.mjs</code>. Follow the printed
-              setup for Codex, Claude Code, Cursor, VS Code Copilot or Gemini
-              CLI. Ask your agent to list ticketConfig projects to verify
-              access.
-            </p>
-            <p>
-              Agents can edit and delete tickets. Review tool requests before
-              approving them. The browser cannot start a local agent.
-            </p>
-          </details>
           <div className="agent-list" id="agentListContainer">
             <Agents />
           </div>

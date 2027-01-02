@@ -923,3 +923,50 @@
     animation: none !important;
   }
 }
+.connection-guide {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  color: white;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.connection-guide:hover,
+.connection-guide:active {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 4px;
+}
+.guide-link {
+  color: #0052cc;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.connection-guide:focus-visible,
+.guide-link:focus-visible {
+  outline: 3px solid #ffab00;
+}
+@media (max-width: 1199px) {
+  .connection-guide span {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .app-header .brand-wordmark {
+    display: none;
+  }
+  .app-header .header-right {
+    gap: 2px;
+  }
+  .app-header .header-btn,
+  .app-header .nav-item {
+    padding-inline: 4px;
+  }
+  .app-header .header-left {
+    gap: 2px;
+  }
+}

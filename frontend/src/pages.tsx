@@ -139,6 +139,26 @@ export function Header() {
       </div>
 
       <div className="header-right">
+        <a
+          className="connection-guide"
+          href="/connection-guide.html"
+          aria-label="Connection Guide"
+          title="Connection Guide"
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14" />
+          </svg>
+          <span>Connection Guide</span>
+        </a>
         <button
           type="button"
           className="header-btn"
