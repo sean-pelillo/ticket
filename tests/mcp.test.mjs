@@ -33,10 +33,16 @@ test("MCP client discovers tools and forwards commands and errors to the API", a
         { status: method === "POST" ? 409 : 200 },
       );
     };
-    const client = new Client({ name: "test-client", version: "1" });
+    const connected = [];
+    const client = new Client({ name: "codex-mcp-client", version: "1" });
     const transport = new StreamableHTTPClientTransport(
       new URL("http://localhost/mcp"),
-      { fetch: (url, init) => handleMcp(new Request(url, init), api) },
+      {
+        fetch: (url, init) =>
+          handleMcp(new Request(url, init), api, async (agent) => {
+            connected.push(agent);
+          }),
+      },
     );
     await client.connect(transport);
     const tools = await client.listTools();
@@ -76,6 +82,7 @@ test("MCP client discovers tools and forwards commands and errors to the API", a
       403,
     );
     await client.close();
+    assert.deepEqual(connected, ["codex"]);
 
     // Bundle in isolation so the bridge can only read synthetic credentials.
     await mkdir(join(dir, "scripts"));

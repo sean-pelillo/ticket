@@ -27,6 +27,7 @@ test("RLS isolates accounts and enforces ownership across related records", asyn
       "20261231231000_batch_delete.sql",
       "20270101000000_batch_006_persistence.sql",
       "20270102000000_project_agent.sql",
+      "20270102010000_agent_connections.sql",
     ]) {
       await db.exec(await readFile(`supabase/migrations/${name}`, "utf8"));
     }
@@ -43,6 +44,13 @@ test("RLS isolates accounts and enforces ownership across related records", asyn
       db.query("update projects set default_agent_id='invalid' where id=$1", [
         project,
       ]),
+    );
+    await db.query("insert into agent_connections(agent_id) values ('codex')");
+    await assert.rejects(
+      db.query(
+        "insert into agent_connections(agent_id,owner_id) values ('codex',$1)",
+        [b],
+      ),
     );
     const command = async (action, data = {}) =>
       (
@@ -66,6 +74,7 @@ test("RLS isolates accounts and enforces ownership across related records", asyn
     );
     for (const [table, expected] of [
       ["projects", 1],
+      ["agent_connections", 1],
       ["batches", 1],
       ["tickets", 1],
       ["assignments", 1],
@@ -79,6 +88,7 @@ test("RLS isolates accounts and enforces ownership across related records", asyn
     }
     await db.exec(`select set_config('request.jwt.claim.sub', '${b}', false)`);
     for (const table of [
+      "agent_connections",
       "projects",
       "batches",
       "tickets",

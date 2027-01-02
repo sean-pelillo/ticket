@@ -1,3 +1,4 @@
+import { identifyClient } from "../shared/agents";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
@@ -5,7 +6,11 @@ import { commands } from "../shared/core";
 
 type Api = (path: string, method: string, body?: unknown) => Promise<Response>;
 
-export async function handleMcp(request: Request, api: Api): Promise<Response> {
+export async function handleMcp(
+  request: Request,
+  api: Api,
+  onConnect?: (agent: string) => Promise<void>,
+): Promise<Response> {
   // The endpoint is intended for non-browser agents using explicit credentials.
   if (request.headers.has("origin"))
     return new Response("Origin not allowed", { status: 403 });
@@ -70,5 +75,14 @@ export async function handleMcp(request: Request, api: Api): Promise<Response> {
     enableJsonResponse: true,
   });
   await server.connect(transport);
-  return transport.handleRequest(request);
+  const response = await transport.handleRequest(request);
+  const client = server.server.getClientVersion();
+  if (response.ok && client && onConnect) {
+    try {
+      await onConnect(identifyClient(client.name));
+    } catch {
+      console.warn("Unable to record MCP connection");
+    }
+  }
+  return response;
 }

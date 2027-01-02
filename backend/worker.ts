@@ -1,3 +1,4 @@
+import { agentCatalog } from "../shared/agents";
 import { ticketFolder } from "../shared/folder";
 import { assist, type AssistantEnv } from "./assistant";
 import { github, type GitHubEnv } from "./github";
@@ -46,18 +47,30 @@ export default {
     if (verified.error || !verified.data.user)
       return fail(401, "Authentication required");
     if (path.length === 1 && path[0] === "mcp") {
-      return handleMcp(request, (apiPath, method, body) => {
-        const headers = new Headers({ authorization: `Bearer ${auth[1]}` });
-        if (body !== undefined) headers.set("content-type", "application/json");
-        return this.fetch(
-          new Request(new URL(apiPath, request.url), {
-            method,
-            headers,
-            ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-          }),
-          env,
-        );
-      });
+      return handleMcp(
+        request,
+        (apiPath, method, body) => {
+          const headers = new Headers({ authorization: `Bearer ${auth[1]}` });
+          if (body !== undefined)
+            headers.set("content-type", "application/json");
+          return this.fetch(
+            new Request(new URL(apiPath, request.url), {
+              method,
+              headers,
+              ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+            }),
+            env,
+          );
+        },
+        async (agent) => {
+          const { error } = await client.from("agent_connections").upsert({
+            owner_id: verified.data.user.id,
+            agent_id: agent,
+            last_seen: new Date().toISOString(),
+          });
+          if (error) throw error;
+        },
+      );
     }
     if (path[0] !== "api") return fail(404, "Not found");
     if (path[1] === "github")
@@ -68,12 +81,17 @@ export default {
         path[1] === "workspace" &&
         request.method === "GET"
       ) {
-        const [projects, batches, tickets, activity] = await Promise.all([
-          client.from("projects").select("*").order("created_at"),
-          client.from("batches").select("*").order("number"),
-          client.from("tickets").select("*").order("number"),
-          client.from("activity_records").select("*").order("created_at"),
-        ]);
+        const [projects, batches, tickets, activity, connections] =
+          await Promise.all([
+            client.from("projects").select("*").order("created_at"),
+            client.from("batches").select("*").order("number"),
+            client.from("tickets").select("*").order("number"),
+            client.from("activity_records").select("*").order("created_at"),
+            client
+              .from("agent_connections")
+              .select("agent_id,last_seen")
+              .eq("owner_id", verified.data.user.id),
+          ]);
         if (projects.error || batches.error || tickets.error || activity.error)
           return fail(500, "Unable to load workspace");
         return json({
@@ -81,6 +99,7 @@ export default {
           batches: batches.data,
           tickets: tickets.data,
           activity_records: activity.data,
+          connections: connections.data,
         });
       }
       if (path[1] !== "projects") return fail(404, "Not found");
@@ -153,15 +172,7 @@ export default {
           const agent = data.defaultAgentId;
           if (
             typeof agent !== "string" ||
-            ![
-              "",
-              "codex",
-              "claude-code",
-              "cursor",
-              "copilot",
-              "gemini",
-              "other",
-            ].includes(agent)
+            (agent !== "" && !agentCatalog.some((item) => item.id === agent))
           )
             return fail(400, "Invalid coding agent");
           changes.default_agent_id = agent || null;
