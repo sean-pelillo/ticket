@@ -1,7 +1,6 @@
 /* Desktop workspace. Narrow layouts retain the original component styles. */
 @media (width < 1024px) {
   .desktop-field,
-  .ticket-mark,
   .ticket-kind,
   .auth-label {
     display: none;
@@ -20,10 +19,6 @@
 }
 @media (min-width: 1024px) {
   :root {
-    --header-bg: #fff;
-    --header-text: #101214;
-    --header-bg-hover: #f1f2f4;
-    --header-bg-active: #cfe1fd;
     --bg-canvas: #f7f8f9;
     --bg-surface: #fff;
     --bg-subtle: #f1f2f4;
@@ -63,8 +58,7 @@
   textarea,
   pre,
   code,
-  kbd,
-  .brand-wordmark {
+  kbd {
     font-family: var(--font-body);
   }
   body {
@@ -78,22 +72,13 @@
   .app-header {
     padding: 0 var(--gutter);
     box-shadow: none;
-    border-color: var(--border-default);
+    border-color: transparent;
   }
   .header-left {
     gap: 28px;
   }
-  .brand-wordmark {
-    color: var(--text-primary);
-    font-size: 20px;
-    font-style: normal;
-    letter-spacing: -0.8px;
-  }
-  .brand .ticket-mark {
-    color: var(--accent-primary);
-  }
   .app-header :is(.header-btn, .header-icon-btn, .nav-item) {
-    color: var(--text-muted);
+    color: var(--header-text);
     font-size: 14px;
     white-space: nowrap;
   }
@@ -107,8 +92,8 @@
     width: 32px;
   }
   .app-header .connected-repo-pill {
-    background: var(--bg-subtle);
-    color: var(--text-body);
+    background: var(--header-bg-hover);
+    color: var(--header-text);
   }
   #headerGithubLabel {
     overflow: hidden;
@@ -118,24 +103,24 @@
   .app-header .header-profile-btn,
   .app-header .agent-count-badge {
     background: var(--header-bg-active);
-    color: var(--accent-navy);
+    color: var(--header-text);
   }
   .app-header :is(.header-btn, .header-icon-btn, .nav-item):hover {
-    background: var(--bg-hover);
-    color: var(--text-primary);
+    background: var(--header-bg-hover);
+    color: var(--header-text);
   }
   .app-header .nav-item {
     border-width: 2px;
     font-weight: 400;
   }
   .app-header .nav-item.active {
-    color: var(--accent-hover);
+    color: var(--header-text);
     background: transparent;
-    border-color: var(--accent-primary);
+    border-bottom-color: white;
     font-weight: 700;
   }
-  .app-header button:focus-visible {
-    outline-color: var(--border-focus);
+  .app-header :is(button, a):focus-visible {
+    outline-color: white;
   }
   .workspace {
     height: calc(100dvh - 56px);
@@ -956,9 +941,6 @@
   }
 }
 @media (max-width: 640px) {
-  .app-header .brand-wordmark {
-    display: none;
-  }
   .app-header .header-right {
     gap: 2px;
   }
@@ -968,5 +950,46 @@
   }
   .app-header .header-left {
     gap: 2px;
+  }
+}
+
+@media (max-width: 360px) {
+  .app-header {
+    padding-inline: 4px;
+  }
+  .app-header .nav-item {
+    padding-inline: 2px;
+  }
+  .app-header .header-right {
+    gap: 0;
+  }
+  .app-header .header-icon-btn,
+  .app-header .header-profile-btn {
+    width: 28px;
+  }
+}
+@media (min-width: 641px) and (max-width: 1023px) {
+  .app-header #headerGithubLabel {
+    max-width: 135px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+@media (max-width: 640px) {
+  #headerGithubBtn::after,
+  #openSettingsBtn::after {
+    left: auto;
+    right: 0;
+    transform: none;
+  }
+}
+@media (min-width: 641px) and (max-width: 740px) {
+  .app-header #headerGithubLabel {
+    display: none;
+  }
+}
+@media (min-width: 901px) and (max-width: 1023px) {
+  .app-header .nav-item {
+    padding-inline: 7px;
   }
 }

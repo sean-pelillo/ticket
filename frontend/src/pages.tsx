@@ -20,26 +20,6 @@ export function Header() {
           data-tooltip-pos="bottom"
           aria-label="ticketConfig Home"
         >
-          <svg
-            className="ticket-mark"
-            aria-hidden="true"
-            width="26"
-            height="26"
-            viewBox="0 0 26 26"
-            fill="none"
-          >
-            <path
-              fill="currentColor"
-              d="M2 6a2 2 0 0 1 2-2h18a2 2 0 0 1 2 2v4a3 3 0 1 0 0 6v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4a3 3 0 1 0 0-6Z"
-            />
-            <path
-              d="m8 13 3 3 7-7"
-              stroke="white"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
           <span className="brand-wordmark">
             <strong>ticket</strong>
             <span>Config</span>

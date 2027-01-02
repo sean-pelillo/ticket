@@ -174,14 +174,10 @@ button {
   flex-shrink: 0;
 }
 
-.brand svg {
-  color: #ffffff;
-}
-
 .brand-wordmark {
-  font-family: "Times New Roman", Times, serif;
-  font-style: italic;
-  font-size: 20px;
+  font:
+    italic 21px Georgia,
+    serif;
   letter-spacing: 0;
   color: #ffffff;
   line-height: 1;
@@ -253,7 +249,7 @@ button {
 .nav-item {
   position: relative;
   background: transparent;
-  color: rgba(255, 255, 255, 0.84);
+  color: #fff;
   border: none;
   border-bottom: 3px solid transparent;
   border-radius: 0;
