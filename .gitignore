@@ -10,3 +10,6 @@ dist/
 coverage/
 
 supabase/.temp/
+
+# Private Cloudflare Access service credentials
+/docs/batch-004.md
